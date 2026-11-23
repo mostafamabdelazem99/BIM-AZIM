@@ -158,6 +158,7 @@ namespace BimAzimPlugin.UI
                 Margin = new Thickness(0, 2, 0, 8)
             });
 
+            var licenseBtnRow = new StackPanel { Orientation = Orientation.Horizontal };
             var requestLicenseBtn = new Button
             {
                 Content = "🔑 Request a License",
@@ -169,7 +170,22 @@ namespace BimAzimPlugin.UI
                 HorizontalAlignment = HorizontalAlignment.Left
             };
             requestLicenseBtn.Click += (s, ev) => new ActivationWindow().ShowDialog();
-            licensePanel.Children.Add(requestLicenseBtn);
+            licenseBtnRow.Children.Add(requestLicenseBtn);
+
+            var accessBtn = new Button
+            {
+                Content = "🔒 BIM-AZIM Access",
+                Background = new SolidColorBrush(Color.FromRgb(0x37, 0x3a, 0x40)),
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(10, 5, 10, 5),
+                FontSize = 11, Cursor = Cursors.Hand,
+                Margin = new Thickness(8, 0, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            accessBtn.Click += (s, ev) => new AccessWindow().ShowDialog();
+            licenseBtnRow.Children.Add(accessBtn);
+            licensePanel.Children.Add(licenseBtnRow);
 
             var licenseGroup = DarkTheme.MakeGroupBox("🔑 License", licensePanel);
             licenseGroup.Margin = new Thickness(0, 0, 0, 16);

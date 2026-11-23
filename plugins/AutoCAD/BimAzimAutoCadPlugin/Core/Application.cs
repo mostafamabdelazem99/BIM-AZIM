@@ -51,6 +51,20 @@ namespace BimAzimAutoCadPlugin.Core
         public static void StopService() => _service?.Stop();
         public static bool IsServiceRunning => _service?.IsRunning ?? false;
 
+        [CommandMethod("BIMAZIMREQUEST")]
+        public void RequestAccessCommand()
+        {
+            try { new UI.RequestAccessWindow().ShowDialog(); }
+            catch (Exception ex) { Logger.LogError("BIMAZIMREQUEST command failed", ex); }
+        }
+
+        [CommandMethod("BIMAZIMACCESS")]
+        public void AccessCommand()
+        {
+            try { new UI.AccessWindow().ShowDialog(); }
+            catch (Exception ex) { Logger.LogError("BIMAZIMACCESS command failed", ex); }
+        }
+
         [CommandMethod("BIMAZIM")]
         public void ToggleServiceCommand()
         {
@@ -109,6 +123,31 @@ namespace BimAzimAutoCadPlugin.Core
                     CommandParameter = "_BIMAZIM ",
                 };
                 panelSource.Items.Add(button);
+
+                var requestButton = new Autodesk.Windows.RibbonButton
+                {
+                    Text = "Request\nLicense",
+                    ShowText = true,
+                    ShowImage = false,
+                    Size = Autodesk.Windows.RibbonItemSize.Large,
+                    Orientation = System.Windows.Controls.Orientation.Vertical,
+                    CommandHandler = new RibbonCommandHandler(),
+                    CommandParameter = "_BIMAZIMREQUEST ",
+                };
+                panelSource.Items.Add(requestButton);
+
+                var accessButton = new Autodesk.Windows.RibbonButton
+                {
+                    Text = "BIM-AZIM\nAccess",
+                    ShowText = true,
+                    ShowImage = false,
+                    Size = Autodesk.Windows.RibbonItemSize.Large,
+                    Orientation = System.Windows.Controls.Orientation.Vertical,
+                    CommandHandler = new RibbonCommandHandler(),
+                    CommandParameter = "_BIMAZIMACCESS ",
+                };
+                panelSource.Items.Add(accessButton);
+
                 tab.Panels.Add(new Autodesk.Windows.RibbonPanel { Source = panelSource });
                 tab.IsActive = true;
             }

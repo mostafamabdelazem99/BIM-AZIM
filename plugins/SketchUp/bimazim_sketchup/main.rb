@@ -5,6 +5,8 @@ require_relative 'service_auth'
 require_relative 'service_endpoint'
 require_relative 'command_executor'
 require_relative 'socket_service'
+require_relative 'license_service'
+require_relative 'access_ui'
 
 module BimAzim
   module SketchUp
@@ -45,6 +47,8 @@ module BimAzim
         status = service_running? ? "running on port #{@service.port}" : 'stopped'
         UI.messagebox("BIM-AZIM service is #{status}.")
       end
+      menu.add_item('Request License') { AccessUi.show_request_dialog }
+      menu.add_item('BIM-AZIM Access') { AccessUi.show_access_dialog }
       file_loaded(__FILE__)
     end
   end

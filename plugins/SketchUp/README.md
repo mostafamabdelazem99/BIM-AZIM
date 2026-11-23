@@ -22,7 +22,9 @@ then restart SketchUp — Window > Extension Manager should list "BIM-AZIM".
 
 The extension auto-starts its socket service (default port 8095, scanning up to 8105 if taken) a
 moment after SketchUp finishes loading. A "BIM-AZIM" item appears under the Plugins menu with
-Start/Stop and Status commands.
+Start/Stop, Status, "Request License", and "BIM-AZIM Access" commands — the last two build on
+`UI::HtmlDialog` (SketchUp's embedded-webview dialog API) so the Access status card can be colored
+the way the Revit/AutoCAD windows are. See [`docs/LICENSING.md`](../../docs/LICENSING.md).
 
 ### Threading
 

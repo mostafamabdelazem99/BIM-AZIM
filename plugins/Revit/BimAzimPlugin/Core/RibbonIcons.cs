@@ -549,6 +549,29 @@ namespace BimAzimPlugin.Core
             dc.DrawLine(pen, new Point(cx - t * 0.05, bot - s * 0.05), new Point(cx + t * 0.6, t * 0.85));
         });
 
+        // ════════════════════════════════════════════════════
+        // ACCESS LOCK — padlock icon for the Access status dialog
+        // ════════════════════════════════════════════════════
+        /// <summary>Access/approval icon — simple padlock shape.</summary>
+        public static BitmapSource AccessLock(int size = 32) => Render(size, (dc, s) =>
+        {
+            double cx = s / 2.0;
+            double bodyW = s * 0.56, bodyH = s * 0.42;
+            double bodyX = cx - bodyW / 2.0, bodyY = s * 0.46;
+            var body = new Rect(bodyX, bodyY, bodyW, bodyH);
+            dc.DrawRoundedRectangle(B(CPrimary), null, body, s * 0.07, s * 0.07);
+
+            // Shackle (arc approximated by a rounded-rect outline above the body)
+            double shackleW = bodyW * 0.62, shackleH = s * 0.3;
+            var shackleRect = new Rect(cx - shackleW / 2.0, bodyY - shackleH + s * 0.08, shackleW, shackleH);
+            dc.DrawRoundedRectangle(null, P(CDark, s * 0.09), shackleRect, shackleW / 2.0, shackleW / 2.0);
+
+            // Keyhole
+            double keyR = s * 0.06;
+            dc.DrawEllipse(Brushes.White, null, new Point(cx, bodyY + bodyH * 0.38), keyR, keyR);
+            dc.DrawRectangle(Brushes.White, null, new Rect(cx - keyR * 0.5, bodyY + bodyH * 0.38, keyR, bodyH * 0.32));
+        });
+
         /// <summary>Draw a 4-point sparkle star.</summary>
         private static void DrawStar4(DrawingContext dc, double cx, double cy, double r, Color color)
         {

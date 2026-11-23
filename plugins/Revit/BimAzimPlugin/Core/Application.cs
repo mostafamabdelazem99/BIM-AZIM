@@ -270,9 +270,18 @@ namespace BimAzimPlugin.Core
                     Image = RibbonIcons.ActivateKey(16)
                 };
 
+                var accessData = new PushButtonData("MCPAccess", "BIM-AZIM\nAccess", asm,
+                    "BimAzimPlugin.Commands.AccessCommand")
+                {
+                    ToolTip = "Check whether this computer is approved to use BIM-AZIM",
+                    LargeImage = RibbonIcons.AccessLock(32),
+                    Image = RibbonIcons.AccessLock(16)
+                };
+
                 corePanel.AddItem(settingsData);
                 _updateCheckButton = corePanel.AddItem(updateData) as PushButton;
                 corePanel.AddItem(licenseData);
+                corePanel.AddItem(accessData);
 
                 // Initialize the external event manager
                 _eventManager = new ExternalEventManager();

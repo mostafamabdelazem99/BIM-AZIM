@@ -36,5 +36,8 @@
          build; 25.1.0 is the AutoCAD 2026 release that targets net8.0. -->
     <PackageReference Include="AutoCAD.NET" Version="25.1.0" ExcludeAssets="runtime" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- Microsoft.Win32.Registry (reading the machine GUID for LicenseService.GetMachineId) isn't
+         part of the base net8.0-windows shared framework, even on a Windows-specific TFM. -->
+    <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
   </ItemGroup>
 </Project>

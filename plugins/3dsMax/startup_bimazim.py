@@ -33,7 +33,14 @@ try:
             print(f"BIM-AZIM service running on port {_service.port}.")
 
     pymxs.runtime.bimAzimToggleService = _bimazim_toggle
+
+    from bimazim_max import access_ui
+
+    pymxs.runtime.bimAzimRequestAccess = access_ui.show_request_dialog
+    pymxs.runtime.bimAzimShowAccess = access_ui.show_access_dialog
+
     print(f"BIM-AZIM: 3ds Max plugin loaded (service on port {_service.port}). "
-          f"Run bimAzimToggleService() in the MAXScript listener to start/stop it.")
+          f"Run bimAzimToggleService() / bimAzimRequestAccess() / bimAzimShowAccess() in the "
+          f"MAXScript listener.")
 except Exception as e:  # noqa: BLE001 — a startup script failure must not break 3ds Max's launch
     print(f"BIM-AZIM: startup failed (non-fatal): {e}")

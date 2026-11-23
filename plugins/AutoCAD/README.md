@@ -36,9 +36,14 @@ that same bundle folder structure (`BimAzim.bundle\PackageContents.xml` and
 ## Using it
 
 On AutoCAD startup the plugin auto-starts its socket service (default port 8094, scanning up to
-8104 if taken) and tries to add a one-button "BIM-AZIM" ribbon tab. If the ribbon setup fails (the
-`Autodesk.Windows` ribbon API has shifted across AutoCAD releases), the plain `BIMAZIM` command
-still works from the command line — type it to start/stop the service manually.
+8104 if taken) and tries to add a "BIM-AZIM" ribbon tab with three buttons. If the ribbon setup
+fails (the `Autodesk.Windows` ribbon API has shifted across AutoCAD releases), the plain commands
+below still work from the command line:
+
+- `BIMAZIM` — start/stop the socket service.
+- `BIMAZIMREQUEST` — "Request a License": submit a username + email for the admin to approve.
+- `BIMAZIMACCESS` — "BIM-AZIM Access": check whether this computer is approved (see
+  [`docs/LICENSING.md`](../../docs/LICENSING.md)).
 
 ## Tools
 

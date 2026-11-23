@@ -27,8 +27,16 @@ auto-run on launch.
 ## Using it
 
 On launch 3ds Max prints `BIM-AZIM: 3ds Max plugin loaded` to the MAXScript listener and starts
-the socket service (default port 8096, scanning up to 8106 if taken). Run
-`bimAzimToggleService()` in the listener to start/stop it manually.
+the socket service (default port 8096, scanning up to 8106 if taken). Three globals are
+registered for manual use in the listener:
+
+- `bimAzimToggleService()` — start/stop the socket service.
+- `bimAzimRequestAccess()` — "Request a License": submit a username + email for the admin to
+  approve.
+- `bimAzimShowAccess()` — "BIM-AZIM Access": check whether this computer is approved (see
+  [`docs/LICENSING.md`](../../docs/LICENSING.md)). Both dialogs use PySide (Qt, bundled with 3ds
+  Max) for a colored status card, falling back to a plain `rt.messageBox` if PySide can't be
+  imported.
 
 ### Threading
 

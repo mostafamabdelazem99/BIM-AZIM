@@ -64,6 +64,7 @@ what it finds, and registers BIM-AZIM with every MCP client on your machine. See
 | [`install.ps1`](install.ps1) | One-command installer: detects, builds, deploys, and registers everything above |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Full architecture write-up, including why each engine is wired differently and why ReCap has no plugin of its own |
 | [`docs/TEKLA_INTEGRATION.md`](docs/TEKLA_INTEGRATION.md) | Tool-by-tool reference for the Tekla bridge |
+| [`docs/LICENSING.md`](docs/LICENSING.md) | How "Request a License" and the "BIM-AZIM Access" status dialog work (Revit/Navisworks/AutoCAD/SketchUp/3ds Max) |
 
 ## Status
 
