@@ -64,6 +64,7 @@ const POLICY = {
     'set_text_block_binding',
     // Play-in-editor sessions
     'play_in_editor',
+    'play_in_vr',
     'stop_play_in_editor',
   ],
   ask: [

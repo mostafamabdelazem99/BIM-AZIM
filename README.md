@@ -51,7 +51,7 @@ what it finds, and registers BIM-AZIM with every MCP client on your machine. See
 
 | Path | What it is |
 |---|---|
-| [`website/`](website/index.html) | Public landing page — animated overview + interactive chat simulation |
+| [`website/`](website/index.html) | Public landing page — animated overview, interactive chat simulation, and a real AR/VR model viewer |
 | [`server/`](server/README.md) | TypeScript MCP server — 345 tool definitions across Revit/Navisworks/Tekla/AutoCAD/SketchUp/3ds Max/Office |
 | [`unreal/server/`](unreal/README.md) | Separate standalone MCP server for the Unreal Engine bridge |
 | [`plugins/Revit/`](plugins/Revit/README.md) | Real Revit add-in (ported from BIM-Bot), builds clean 2020-2027 |

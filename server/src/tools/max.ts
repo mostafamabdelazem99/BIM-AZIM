@@ -142,7 +142,10 @@ export const maxTools = [
 
   defineTool({
     name: "max_export_scene",
-    description: "Export the scene to a file (format inferred from extension, e.g. .fbx, .obj).",
+    description:
+      "Export the scene to a file — format inferred from extension (.fbx, .obj, and .gltf/.glb " +
+      "via 3ds Max's own built-in glTF exporter, ready to drop into any WebXR/AR viewer or the " +
+      "BIM-AZIM website's AR/VR preview).",
     inputShape: { path: z.string(), usingExporter: z.string().optional() },
     bridgeToolName: "max_export_scene",
   }),

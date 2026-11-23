@@ -130,6 +130,39 @@ dependency, which would itself be a breaking change — so both are documented i
   fix available without `pptxgenjs` itself updating. `office_create_powerpoint` never parses image
   files today, so this code path isn't reachable through BIM-AZIM yet.
 
+## AR / VR
+
+Two real, independently-working pieces, deliberately not a unified "AR/VR engine":
+
+- **Website** (`website/#arvr`): a `<model-viewer>` element (Google's web component) for handheld
+  AR (WebXR on Android, Scene Viewer) and a small standalone Three.js scene with
+  `renderer.xr.enabled = true` for headset VR — `<model-viewer>` itself has no immersive-vr mode,
+  so VR needed its own minimal scene (`website/arvr.js`) loading the same sample `.glb`. Both
+  pieces were verified live in a browser: the sample model (hand-built — see below) renders
+  correctly, and the VR button correctly detects there's no headset in this environment and shows
+  a clear message rather than failing silently.
+- **Tool side**: only two engines have a *real* AR/VR-relevant capability in their public API —
+  faking the rest would mean inventing exporters that don't exist:
+  - **Unreal Engine** has genuine native VR: `play_in_vr` starts Play-in-Editor with
+    `vr.bEnableStereo 1` set, so a connected headset drops straight into the live scene. The exact
+    Python property for the editor's own "VR Preview" menu entry isn't documented, so the tool
+    tries a plausible one defensively and relies on the console variable either way — flagged
+    `VERIFY:` in `unreal/server/src/index.js`.
+  - **3ds Max** has a real built-in glTF exporter (since 2022). The existing `max_export_scene`
+    tool already supports it with no code change — `rt.exportFile` picks the exporter from the
+    path's extension — so a `.glb` written by that tool drops straight into the website's viewer
+    or any WebXR/AR app.
+  - **Revit, Navisworks, AutoCAD, SketchUp** have no glTF/USDZ exporter in their public APIs.
+    Their existing export tools (FBX/OBJ/DWG/etc.) still work; getting from there to AR/VR needs an
+    external conversion step (e.g. Blender) that isn't automated here.
+
+**The sample model** (`website/assets/sample-building.glb`) is hand-built by a small script (not
+committed — it was a one-off generator), writing a valid glTF-Binary container directly with
+Python's `struct`/`json` stdlib modules (no `pygltflib`/`trimesh`/`numpy` — none were available to
+install in the environment this was built in). It's a simple four-floor "massing" box in
+BIM-AZIM's own brand colors, standing in for a real exported BIM model — not a placeholder asset
+pulled from somewhere else.
+
 ## Roadmap ideas
 
 - **Source the real Navisworks dashboard config contract** from a newer BIM-Bot release, once
@@ -142,6 +175,11 @@ dependency, which would itself be a breaking change — so both are documented i
   covers 2020-2027 — only one band (2026) is covered so far.
 - **Source the real ReCap SDK** (Autodesk Developer Network, not on NuGet) to go beyond
   `recap_list_point_clouds`'s generic-entity view into actual scan/point-count data.
+- **Verify `play_in_vr`'s exact editor property** against a real Unreal Engine Python console —
+  see the `VERIFY:` comment in `unreal/server/src/index.js`.
+- **A real glTF/USDZ export path for Revit, Navisworks, AutoCAD, and SketchUp** would let the
+  website's AR/VR viewer work from an actual exported model instead of only the sample — none of
+  their public APIs expose one directly today.
 - **Trimble Connect integration**: `tekla_push_to_trimble_connect` is already defined as a tool but
   stubbed — wiring it up needs the separate Trimble Connect REST API, not the Tekla Open API.
 - **DeepSeek Harness**: its MCP config format is new and not fully documented publicly yet: revisit

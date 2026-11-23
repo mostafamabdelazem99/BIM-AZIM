@@ -508,6 +508,39 @@ print({'success': True})
 );
 
 server.tool(
+  'play_in_vr',
+  'Start Play-in-Editor in VR Preview mode — drops a connected headset straight into the live editor scene',
+  {},
+  async () => safe(async () => {
+    // VERIFY: unreal.EditorPlayInSettings has no officially documented "launch in VR" field in
+    // the Python API (new_window_width/height above are the only ones used elsewhere in this
+    // file and are confirmed real). The editor's own Play dropdown -> "VR Preview" sets this
+    // internally in C++ (FRequestPlaySessionParams::SessionDestination), which isn't cleanly
+    // exposed to Python. This tries the most plausible settings-object property defensively
+    // (ignored if it doesn't exist on this UE version) and falls back to the well-documented
+    // vr.bEnableStereo console variable either way, since that's the actual flag the renderer
+    // checks to go stereoscopic.
+    const script = `
+import unreal
+settings = unreal.EditorPlayInSettings()
+settings.set_editor_property('new_window_width', 1280)
+settings.set_editor_property('new_window_height', 720)
+try:
+    settings.set_editor_property('vr_preview', True)
+except Exception:
+    pass
+unreal.SystemLibrary.execute_console_command(None, 'vr.bEnableStereo 1')
+unreal.UnrealEditorSubsystem().play_in_editor(settings, False)
+print({'success': True, 'note': 'If a headset is connected and vr_preview was not a real property on this UE version, vr.bEnableStereo should still force stereo rendering once PIE starts.'})
+`.trim();
+
+    const result = await client.executePython(script);
+    if (result.status >= 400) return err(`Failed: ${JSON.stringify(result.body)}`);
+    return ok(result.body ?? 'VR preview started');
+  })
+);
+
+server.tool(
   'stop_play_in_editor',
   'Stop Play-in-Editor (PIE)',
   {},
