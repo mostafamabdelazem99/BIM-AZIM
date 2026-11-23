@@ -49,6 +49,6 @@ idle-callback primitive.
 
 ## Tools
 
-18 tools in `server/src/tools/max.ts` — scene info, object listing/selection, box/sphere/cylinder/
+19 tools in `server/src/tools/max.ts` — scene info, object listing/selection, box/sphere/cylinder/
 line creation, transform/delete by name, materials, layers, cameras, zoom extents, render to file,
 scene export, and save.

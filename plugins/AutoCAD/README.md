@@ -47,7 +47,7 @@ below still work from the command line:
 
 ## Tools
 
-20 tools in `server/src/tools/autocad.ts` — model info, layers, entity CRUD (lines, circles,
+21 tools in `server/src/tools/autocad.ts` — model info, layers, entity CRUD (lines, circles,
 polylines, text, block references), move/rotate/delete by handle, layouts, drawing variables, a
 `autocad_send_command` escape hatch for anything not covered by a dedicated tool, DWG export, and
 `recap_list_point_clouds` (see the root README and `docs/ARCHITECTURE.md` for why ReCap tools live

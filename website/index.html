@@ -54,7 +54,7 @@
     </div>
 
     <div class="stat-strip">
-      <div class="stat"><div class="num" data-count="345">0</div><div class="label">MCP Tools</div></div>
+      <div class="stat"><div class="num" data-count="349">0</div><div class="label">MCP Tools</div></div>
       <div class="stat"><div class="num" data-count="7">0</div><div class="label">BIM &amp; CAD Engines</div></div>
       <div class="stat"><div class="num" data-count="10">0</div><div class="label">AI Clients Supported</div></div>
       <div class="stat"><div class="num">MIT</div><div class="label">License</div></div>
@@ -151,7 +151,7 @@
 
         <div class="scene" data-scene="1">
           <div class="scene-visual count-visual">
-            <div class="big-count" data-target="345">0</div>
+            <div class="big-count" data-target="349">0</div>
             <div class="count-chips">
               <span class="tag">Create</span><span class="tag">Edit</span><span class="tag">Read</span>
               <span class="tag">Clash</span><span class="tag">Export</span><span class="tag">AI Chat</span>
@@ -160,7 +160,7 @@
             </div>
           </div>
           <div class="scene-copy">
-            <h3>345 real MCP tools</h3>
+            <h3>349 real MCP tools</h3>
             <p>Not a demo catalog — every tool here maps to an actual command a real plugin dispatcher implements (or, for Word/Excel/PowerPoint, a real document generator), verified against building source.</p>
           </div>
         </div>
@@ -336,7 +336,7 @@
     <div class="section-head">
       <div class="eyebrow">Features</div>
       <h2>Everything you need to train seven engines</h2>
-      <p>A toolkit that bridges the gap between AI and BIM — structural steel/precast workflows in Tekla, real-time visualization in Unreal, and Office documents on demand.</p>
+      <p>A toolkit that bridges the gap between AI and BIM — structural steel/precast workflows in Tekla, CAD drafting in AutoCAD, modeling in SketchUp and 3ds Max, real-time visualization in Unreal, AR/VR preview, and Office documents on demand.</p>
     </div>
     <div class="grid-3">
       <div class="card feature-new">
@@ -365,15 +365,33 @@
       </div>
       <div class="card">
         <div class="icon">🧭</div>
-        <h3>Four Parallel Engines</h3>
-        <p>Revit and Navisworks Manage run in-process, the same proven way established BIM-AI tools work. Tekla and Unreal connect out-of-process — see why in the architecture docs.</p>
-        <div class="tag-row"><span class="tag">Revit</span><span class="tag">Navisworks</span><span class="tag">Tekla</span><span class="tag">Unreal</span></div>
+        <h3>Seven Parallel Engines</h3>
+        <p>Revit, Navisworks, AutoCAD, SketchUp, and 3ds Max each run in-process inside their own host app; Tekla and Unreal connect out-of-process — see why in the architecture docs.</p>
+        <div class="tag-row"><span class="tag">Revit</span><span class="tag">Navisworks</span><span class="tag">Tekla</span><span class="tag">AutoCAD</span><span class="tag">SketchUp</span><span class="tag">3ds Max</span><span class="tag">Unreal</span></div>
       </div>
       <div class="card">
         <div class="icon">🛠️</div>
         <h3>Extensible Tool Registry</h3>
         <p>Every tool is a small, typed definition on both sides of the bridge — add a new one by following the existing pattern, no framework rewrite needed.</p>
-        <div class="tag-row"><span class="tag">TypeScript</span><span class="tag">.NET</span></div>
+        <div class="tag-row"><span class="tag">TypeScript</span><span class="tag">.NET</span><span class="tag">Ruby</span><span class="tag">Python</span></div>
+      </div>
+      <div class="card feature-new">
+        <div class="icon">🔒</div>
+        <h3>License &amp; Access <span class="pill new">NEW</span></h3>
+        <p>Request a license from inside Revit, Navisworks, AutoCAD, SketchUp, or 3ds Max; a "BIM-AZIM Access" dialog in each then shows live approval status, re-checking automatically every hour.</p>
+        <div class="tag-row"><span class="tag">Google Form Backend</span><span class="tag">No DRM</span></div>
+      </div>
+      <div class="card feature-new">
+        <div class="icon">🥽</div>
+        <h3>AR / VR Preview <span class="pill new">NEW</span></h3>
+        <p>A real WebXR viewer right on this website — orbit a model, view it in AR on a phone, or step into VR with a headset. Unreal has native VR; 3ds Max exports real glTF for it.</p>
+        <div class="tag-row"><span class="tag">WebXR</span><span class="tag">model-viewer</span><span class="tag">Three.js</span></div>
+      </div>
+      <div class="card feature-new">
+        <div class="icon">🛰️</div>
+        <h3>ReCap Point Clouds <span class="pill new">NEW</span></h3>
+        <p>ReCap has no plugin system of its own — its point-cloud data is reached through the AutoCAD bridge instead, the same way any AutoCAD-hosted ReCap workflow actually works.</p>
+        <div class="tag-row"><span class="tag">Via AutoCAD</span><span class="tag">Point Clouds</span></div>
       </div>
       <div class="card feature-new">
         <div class="icon">🌐</div>
@@ -387,77 +405,21 @@
   <section id="tools" class="container">
     <div class="section-head">
       <div class="eyebrow">Tool Catalog</div>
-      <h2>MCP tools by engine</h2>
-      <p>A sample of the real tool catalog — 345 tools total across Revit, Navisworks, Tekla, AutoCAD, SketchUp, 3ds Max, and Office. Full list in <code>server/src/tools/</code>.</p>
+      <h2>Every MCP tool, by engine</h2>
+      <p>Not a sample — the complete, real catalog: <strong id="tools-total-count">411</strong> tools, read straight out of <code>server/src/tools/</code> and <code>unreal/server/src/index.js</code> (Unreal runs as its own separate MCP server — see <code>docs/ARCHITECTURE.md</code>). Search across the current tab, or switch engines.</p>
     </div>
 
-    <div class="tools-tabs">
-      <button class="tab-btn active" data-panel="panel-tekla">Tekla Structures (14)</button>
-      <button class="tab-btn" data-panel="panel-revit">Revit (211)</button>
-      <button class="tab-btn" data-panel="panel-navis">Navisworks (65)</button>
-      <button class="tab-btn" data-panel="panel-autocad">AutoCAD (20)</button>
-      <button class="tab-btn" data-panel="panel-sketchup">SketchUp (15)</button>
-      <button class="tab-btn" data-panel="panel-max">3ds Max (18)</button>
+    <div class="tools-search-row">
+      <input id="tools-search" class="tools-search" type="search" placeholder="Search tool names and descriptions…" autocomplete="off" />
+      <span id="tools-search-count" class="tools-search-count"></span>
     </div>
 
-    <div id="panel-tekla" class="tool-panel active">
-      <div class="tool-list">
-        <div class="tool-row"><span class="name">tekla_get_model_info</span><span class="desc">connection + model name/path</span></div>
-        <div class="tool-row"><span class="name">tekla_get_selected_objects</span><span class="desc">summarize current selection</span></div>
-        <div class="tool-row"><span class="name">tekla_select_by_filter</span><span class="desc">type / name / phase filter</span></div>
-        <div class="tool-row"><span class="name">tekla_get_part_properties</span><span class="desc">full properties by GUID</span></div>
-        <div class="tool-row"><span class="name">tekla_get_assemblies</span><span class="desc">list assemblies by phase</span></div>
-        <div class="tool-row"><span class="name">tekla_create_beam</span><span class="desc">beam/column between 2 points</span></div>
-        <div class="tool-row"><span class="name">tekla_create_contour_plate</span><span class="desc">plate from point list</span></div>
-        <div class="tool-row"><span class="name">tekla_move_part</span><span class="desc">translate by delta vector</span></div>
-        <div class="tool-row"><span class="name">tekla_modify_part</span><span class="desc">profile/material/class/phase</span></div>
-        <div class="tool-row"><span class="name">tekla_delete_objects</span><span class="desc">delete by GUID</span></div>
-        <div class="tool-row"><span class="name">tekla_run_numbering</span><span class="desc">all or modified-only</span></div>
-        <div class="tool-row"><span class="name">tekla_check_interference</span><span class="desc">bounding-box clash pass</span></div>
-        <div class="tool-row"><span class="name">tekla_export_ifc</span><span class="desc">via recorded macro</span></div>
-        <div class="tool-row"><span class="name">tekla_push_to_trimble_connect</span><span class="desc">stub — roadmap</span></div>
-      </div>
+    <div class="tools-tabs" id="tools-tabs">
+      <!-- populated by script.js from tools-catalog.json -->
     </div>
 
-    <div id="panel-revit" class="tool-panel">
-      <div class="tool-list">
-        <div class="tool-row"><span class="name">revit_get_model_info</span><span class="desc">document name/path/view</span></div>
-        <div class="tool-row"><span class="name">revit_get_selected_elements</span><span class="desc">current selection + params</span></div>
-        <div class="tool-row"><span class="name">revit_get_elements</span><span class="desc">query by category/view</span></div>
-      </div>
-    </div>
-
-    <div id="panel-navis" class="tool-panel">
-      <div class="tool-list">
-        <div class="tool-row"><span class="name">navis_get_model_info</span><span class="desc">document + appended files</span></div>
-        <div class="tool-row"><span class="name">navis_get_selected</span><span class="desc">current selection + properties</span></div>
-        <div class="tool-row"><span class="name">navis_run_clash_test</span><span class="desc">run a named clash test</span></div>
-      </div>
-    </div>
-
-    <div id="panel-autocad" class="tool-panel">
-      <div class="tool-list">
-        <div class="tool-row"><span class="name">autocad_create_line</span><span class="desc">line in model space</span></div>
-        <div class="tool-row"><span class="name">autocad_get_layers</span><span class="desc">list layers + state</span></div>
-        <div class="tool-row"><span class="name">autocad_send_command</span><span class="desc">raw command-line escape hatch</span></div>
-        <div class="tool-row"><span class="name">recap_list_point_clouds</span><span class="desc">attached ReCap scans</span></div>
-      </div>
-    </div>
-
-    <div id="panel-sketchup" class="tool-panel">
-      <div class="tool-list">
-        <div class="tool-row"><span class="name">sketchup_create_face</span><span class="desc">planar face from points</span></div>
-        <div class="tool-row"><span class="name">sketchup_create_group</span><span class="desc">group entities by id</span></div>
-        <div class="tool-row"><span class="name">sketchup_get_layers</span><span class="desc">tags + visibility</span></div>
-      </div>
-    </div>
-
-    <div id="panel-max" class="tool-panel">
-      <div class="tool-list">
-        <div class="tool-row"><span class="name">max_create_box</span><span class="desc">parametric Box primitive</span></div>
-        <div class="tool-row"><span class="name">max_assign_material</span><span class="desc">assign scene material</span></div>
-        <div class="tool-row"><span class="name">max_render_to_file</span><span class="desc">render active view to image</span></div>
-      </div>
+    <div id="tools-panels">
+      <!-- populated by script.js from tools-catalog.json -->
     </div>
   </section>
 

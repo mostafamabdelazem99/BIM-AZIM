@@ -68,7 +68,7 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 345 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 349 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
 `recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), and Microsoft Office (`office_*`) — unlike
 BIM-Bot, which needs two separate client entries (one env-scoped for Navisworks) because its
@@ -102,13 +102,13 @@ operations, the C++ bridge for the rest).
 
 | Engine | Tools | Status |
 |---|---|---|
-| Revit | 211 (across `revit.ts`, `revit-ai.ts`, `revit-integrations.ts`, `revit-documentation.ts`) | Plugin builds clean (0 errors, RevitVersion 2024 & 2026 verified) |
+| Revit | 210 (across `revit.ts`, `revit-ai.ts`, `revit-integrations.ts`, `revit-documentation.ts`) | Plugin builds clean (0 errors, RevitVersion 2024 & 2026 verified) |
 | Navisworks | 65 (across `navisworks.ts`, `navis-ai.ts`, `navis-dashboard.ts`) | Plugin builds clean (0 errors, NavisYear 2020/2024/2027 verified). 7 dashboard tools reach a plugin feature that's stubbed — see below |
 | Tekla | 14 | Bridge code written against the Open API from documentation alone — **unverified on real hardware**, every uncertain call flagged `// VERIFY:` |
-| Unreal | ~50 (separate server) | Node server verified (71/71 tests pass); the C++ editor plugin is **unverified** — no local Unreal Engine available |
-| AutoCAD | 20 (`autocad.ts`, incl. 1 `recap_*` tool) | Plugin builds clean against the real `AutoCAD.NET` package (0 errors) — but **unverified against a live AutoCAD session**, no local install available |
-| SketchUp | 15 (`sketchup.ts`) | Real Ruby against the documented SketchUp API — **unverified**, no Ruby interpreter or SketchUp install available in this environment to run it against |
-| 3ds Max | 18 (`max.ts`) | Real Python against the documented `pymxs` API, byte-compiles clean (`python -m py_compile`) — **unverified**, no 3ds Max install available to run it against |
+| Unreal | 62 (separate server) | Node server verified (71/71 tests pass); the C++ editor plugin is **unverified** — no local Unreal Engine available |
+| AutoCAD | 21 (`autocad.ts`, incl. 1 `recap_*` tool) | Plugin builds clean against the real `AutoCAD.NET` package (0 errors) — but **unverified against a live AutoCAD session**, no local install available |
+| SketchUp | 16 (`sketchup.ts`) | Real Ruby against the documented SketchUp API — **unverified**, no Ruby interpreter or SketchUp install available in this environment to run it against |
+| 3ds Max | 19 (`max.ts`) | Real Python against the documented `pymxs` API, byte-compiles clean (`python -m py_compile`) — **unverified**, no 3ds Max install available to run it against |
 | Office | 4 (`office.ts`) | Not a bridge — generates/reads `.docx`/`.xlsx`/`.pptx` directly via `docx`/`exceljs`/`pptxgenjs`. No Office installation needed. Verified end-to-end (real files generated and inspected) |
 
 **Navisworks dashboard gap**: the 7 `navis_dashboard_*` tools call into a JSON config contract
@@ -129,6 +129,22 @@ dependency, which would itself be a breaking change — so both are documented i
   `pptxgenjs` — even `pptxgenjs`'s own latest release still pins `image-size@^1.2.1`, so there's no
   fix available without `pptxgenjs` itself updating. `office_create_powerpoint` never parses image
   files today, so this code path isn't reachable through BIM-AZIM yet.
+
+## Website tool catalog
+
+`website/tools-catalog.json` backs the live, searchable "Tool Catalog" section — every tool name
+and description on the website is read straight from `server/src/tools/*.ts` and
+`unreal/server/src/index.js`, not hand-copied. `server/scripts/generate-tools-catalog.cjs`
+regex-parses each file's registration calls (`defineTool({...})` for the main server's files,
+`server.tool("name", "description", ...)` for `office.ts` and the Unreal server) and writes the
+flat `{engine, name, description}` array the website fetches:
+
+```bash
+node server/scripts/generate-tools-catalog.cjs
+```
+
+Re-run it after adding, renaming, or re-describing any tool — the website has no other source of
+truth for this list, so a stale copy would silently drift from what the tools actually do.
 
 ## AR / VR
 

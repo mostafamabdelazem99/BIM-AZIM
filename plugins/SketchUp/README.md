@@ -35,6 +35,6 @@ tick (every 50ms) rather than a blocking accept loop — the same approach used 
 
 ## Tools
 
-15 tools in `server/src/tools/sketchup.ts` — model info, entity listing/selection, edges/faces,
+16 tools in `server/src/tools/sketchup.ts` — model info, entity listing/selection, edges/faces,
 groups, component instances, layers ("Tags" in the UI since 2020), materials, move/delete by
 entity id, scenes, zoom extents, and export.
