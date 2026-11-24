@@ -103,6 +103,35 @@ export const autocadTools = [
   }),
 
   defineTool({
+    name: "autocad_create_mtext",
+    description: "Add a multi-line text (MText) entity, optionally word-wrapped to a given width.",
+    inputShape: { position: point2, text: z.string(), width: z.number().optional().describe("Word-wrap boundary width; 0 or omitted means no wrap."), height: z.number().positive().optional() },
+    bridgeToolName: "autocad_create_mtext",
+  }),
+
+  defineTool({
+    name: "autocad_create_hatch",
+    description: "Fill a closed polygon boundary with a hatch pattern (\"SOLID\" by default, or a named pattern like \"ANSI31\").",
+    inputShape: {
+      boundary: z.array(z.tuple([z.number(), z.number()])).min(3).describe("Ordered [x, y] boundary points, at least 3."),
+      patternName: z.string().default("SOLID"),
+    },
+    bridgeToolName: "autocad_create_hatch",
+  }),
+
+  defineTool({
+    name: "autocad_create_dimension",
+    description: "Create a rotated/aligned linear dimension between two points, with the dimension line offset through a third point.",
+    inputShape: {
+      point1: point2,
+      point2: point2,
+      dimLinePoint: point2.describe("A point the dimension line passes through, controlling its offset."),
+      rotationRadians: z.number().default(0).describe("0 for a horizontal dimension, Math.PI/2 for vertical, or any angle for a rotated one."),
+    },
+    bridgeToolName: "autocad_create_dimension",
+  }),
+
+  defineTool({
     name: "autocad_create_block_reference",
     description: "Insert a reference to an existing block definition at a position.",
     inputShape: {

@@ -18,6 +18,10 @@ namespace BimAzim.RobotBridge
             server.RegisterTool("add_node", geometry.AddNode);
             server.RegisterTool("add_bar", geometry.AddBar);
             server.RegisterTool("delete_objects", geometry.DeleteObjects);
+            server.RegisterTool("get_node_list", geometry.GetNodeList);
+            server.RegisterTool("get_bar_list", geometry.GetBarList);
+            server.RegisterTool("get_node_coordinates", geometry.GetNodeCoordinates);
+            server.RegisterTool("assign_node_support", geometry.AssignNodeSupport);
 
             server.RegisterTool("define_load_case", load.DefineLoadCase);
             server.RegisterTool("assign_nodal_load", load.AssignNodalLoad);

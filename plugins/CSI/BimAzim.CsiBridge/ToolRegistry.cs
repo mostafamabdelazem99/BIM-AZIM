@@ -19,6 +19,13 @@ namespace BimAzim.CsiBridge
             server.RegisterTool("add_point", geometry.AddPoint);
             server.RegisterTool("add_frame", geometry.AddFrame);
             server.RegisterTool("delete_objects", geometry.DeleteObjects);
+            server.RegisterTool("get_point_list", geometry.GetPointList);
+            server.RegisterTool("get_frame_list", geometry.GetFrameList);
+            server.RegisterTool("get_point_coordinates", geometry.GetPointCoordinates);
+            server.RegisterTool("assign_point_restraint", geometry.AssignPointRestraint);
+            server.RegisterTool("add_area", geometry.AddArea);
+            server.RegisterTool("assign_area_load", geometry.AssignAreaLoad);
+            server.RegisterTool("unlock_model", geometry.UnlockModel);
 
             server.RegisterTool("define_material", property.DefineMaterial);
             server.RegisterTool("define_frame_section", property.DefineFrameSection);

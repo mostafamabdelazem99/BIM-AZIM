@@ -6,7 +6,7 @@ AI-powered automation for **Autodesk Revit**, **Navisworks Manage**, **Tekla Str
 **Unreal Engine**, **AutoCAD**, **SketchUp**, **3ds Max**, **SAP2000**, **ETABS**, **SAFE**,
 **Robot Structural Analysis**, **ETAP**, **EPANET**, **IES VE**, **ArchiCAD**, **Vectorworks**,
 **AGi32**, **Bentley HAMMER**, **ReCap** (via AutoCAD), and **Microsoft Office**
-(Word/Excel/PowerPoint) — 503 MCP tools spanning architecture, structural, HVAC, plumbing,
+(Word/Excel/PowerPoint) — 538 MCP tools spanning architecture, structural, HVAC, plumbing,
 electrical, and low-current disciplines, driven from Claude, ChatGPT, Gemini, Cursor, or any
 MCP-compatible client.
 
@@ -58,7 +58,7 @@ your machine. See [`install.ps1`](install.ps1) for exactly what it does and does
 | Path | What it is |
 |---|---|
 | [`website/`](website/index.html) | Public landing page — animated overview, interactive chat simulation, and a real AR/VR model viewer |
-| [`server/`](server/README.md) | TypeScript MCP server — 441 tool definitions across every engine below plus Office, including 2 cross-engine bridge tools (Revit ↔ structural analysis) |
+| [`server/`](server/README.md) | TypeScript MCP server — 476 tool definitions across every engine below plus Office, including 2 cross-engine bridge tools (Revit ↔ structural analysis) |
 | [`unreal/server/`](unreal/README.md) | Separate standalone MCP server for the Unreal Engine bridge |
 | [`plugins/Revit/`](plugins/Revit/README.md) | Real Revit add-in (ported from BIM-Bot), builds clean 2020-2027 |
 | [`plugins/Navisworks/`](plugins/Navisworks/README.md) | Real Navisworks Manage add-in (ported from BIM-Bot), builds clean 2020-2027 |
@@ -87,8 +87,8 @@ Real, verified, building code — not a scaffold. Revit (2024/2026 bands), Navis
 (2020/2024/2027), and AutoCAD (2026) plugins build with 0 errors; the CSI bridge
 (SAP2000/ETABS/SAFE), the Robot bridge, the ETAP bridge, and the AGi32 bridge all build with 0
 errors via late-bound COM, with none of those products installed in this environment; the EPANET
-bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 441
-tools registered under unique names (plus Unreal's own separate ~62-tool server — 503 total across
+bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 476
+tools registered under unique names (plus Unreal's own separate ~62-tool server — 538 total across
 both, all shown on the website's live Tool Catalog). Every tool was also call-tested live against a
 running server (no real engine attached) to confirm clean, graceful error handling rather than
 crashes. The four `office_*` tools generate real `.docx`/`.xlsx`/`.pptx` files directly (no

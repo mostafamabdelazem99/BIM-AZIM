@@ -123,6 +123,43 @@ export const robotTools = [
   }),
 
   defineTool({
+    name: "robot_get_node_list",
+    description: "List the numbers of every node currently defined in the structure.",
+    inputShape: {
+      maxNumber: z.number().int().optional().describe("Upper bound to scan up to (default 10000)."),
+    },
+    bridgeToolName: "get_node_list",
+  }),
+
+  defineTool({
+    name: "robot_get_bar_list",
+    description: "List the numbers of every bar currently defined in the structure.",
+    inputShape: {
+      maxNumber: z.number().int().optional().describe("Upper bound to scan up to (default 10000)."),
+    },
+    bridgeToolName: "get_bar_list",
+  }),
+
+  defineTool({
+    name: "robot_get_node_coordinates",
+    description: "Get the X/Y/Z coordinates of a node by number.",
+    inputShape: {
+      number: z.number().int(),
+    },
+    bridgeToolName: "get_node_coordinates",
+  }),
+
+  defineTool({
+    name: "robot_assign_node_support",
+    description: "Assign a named support definition (e.g. \"Fixed\", \"Pinned\") to a node.",
+    inputShape: {
+      number: z.number().int(),
+      supportLabel: z.string().default("Fixed"),
+    },
+    bridgeToolName: "assign_node_support",
+  }),
+
+  defineTool({
     name: "robot_save_file",
     description: "Save the current project, optionally to a new path.",
     inputShape: {

@@ -72,4 +72,32 @@ export const epanetTools = [
     inputShape: {},
     bridgeToolName: "run_hydraulic_analysis",
   }),
+
+  defineTool({
+    name: "epanet_run_quality_analysis",
+    description: "Run water-quality propagation (chlorine decay, age, or a tracer, per the .inp file's [QUALITY] section) and return a time-series of every node's quality value. Requires hydraulics to already be solvable from the open network.",
+    inputShape: {},
+    bridgeToolName: "run_quality_analysis",
+  }),
+
+  defineTool({
+    name: "epanet_get_pattern_value",
+    description: "Get a time-pattern's multiplier value for a given period (1-indexed).",
+    inputShape: {
+      patternId: z.string(),
+      period: z.number().int(),
+    },
+    bridgeToolName: "get_pattern_value",
+  }),
+
+  defineTool({
+    name: "epanet_set_pattern_value",
+    description: "Set a time-pattern's multiplier value for a given period (1-indexed).",
+    inputShape: {
+      patternId: z.string(),
+      period: z.number().int(),
+      value: z.number(),
+    },
+    bridgeToolName: "set_pattern_value",
+  }),
 ] as const;

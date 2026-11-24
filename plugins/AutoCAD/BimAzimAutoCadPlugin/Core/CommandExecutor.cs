@@ -68,6 +68,9 @@ namespace BimAzimAutoCadPlugin.Core
                 case "recap_list_point_clouds": return RecapListPointClouds(db);
                 case "autocad_electrical_get_component_tags": return ElectricalGetComponentTags(db, p);
                 case "autocad_electrical_find_wire_numbers": return ElectricalFindWireNumbers(db, p);
+                case "autocad_create_mtext": return CreateMText(db, p);
+                case "autocad_create_hatch": return CreateHatch(db, p);
+                case "autocad_create_dimension": return CreateDimension(db, p);
                 default:
                     throw new InvalidOperationException($"Unknown command: {method}");
             }
@@ -296,6 +299,72 @@ namespace BimAzimAutoCadPlugin.Core
 
             var dbText = new DBText { Position = position, TextString = text, Height = height };
             return AddEntity(db, dbText);
+        }
+
+        private static JToken CreateMText(Database db, JObject p)
+        {
+            var position = PointFromJson(p["position"]);
+            var text = p["text"]?.ToString() ?? throw new ArgumentException("text is required");
+            var width = p["width"]?.Value<double>() ?? 0; // 0 = no word-wrap boundary
+            var height = p["height"]?.Value<double>() ?? 2.5;
+
+            var mtext = new MText { Location = position, Contents = text, Width = width, TextHeight = height };
+            return AddEntity(db, mtext);
+        }
+
+        private static JToken CreateHatch(Database db, JObject p)
+        {
+            var boundary = p["boundary"]?.ToObject<double[][]>() ?? throw new ArgumentException("boundary is required (array of [x,y] or [x,y,z] points)");
+            if (boundary.Length < 3) throw new ArgumentException("boundary needs at least 3 points.");
+            var patternName = p["patternName"]?.ToString() ?? "SOLID";
+
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                var blockTable = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var modelSpace = (BlockTableRecord)tr.GetObject(blockTable[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+
+                var hatch = new Hatch();
+                modelSpace.AppendEntity(hatch);
+                tr.AddNewlyCreatedDBObject(hatch, true);
+
+                hatch.SetDatabaseDefaults();
+                bool isSolid = string.Equals(patternName, "SOLID", StringComparison.OrdinalIgnoreCase);
+                hatch.SetHatchPattern(isSolid ? HatchPatternType.PreDefined : HatchPatternType.PreDefined, isSolid ? "SOLID" : patternName);
+
+                var loop = new Point2dCollection();
+                foreach (var xy in boundary) loop.Add(new Point2d(xy[0], xy[1]));
+                var bulges = new DoubleCollection(new double[boundary.Length]); // straight segments only
+
+                hatch.AppendLoop(HatchLoopTypes.Default, loop, bulges);
+                hatch.EvaluateHatch(true);
+
+                tr.Commit();
+                return new JObject { ["ok"] = true, ["handle"] = hatch.Handle.ToString() };
+            }
+        }
+
+        private static JToken CreateDimension(Database db, JObject p)
+        {
+            var point1 = PointFromJson(p["point1"]);
+            var point2 = PointFromJson(p["point2"]);
+            var dimLinePoint = PointFromJson(p["dimLinePoint"]);
+            var rotation = p["rotationRadians"]?.Value<double>() ?? 0.0;
+
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                var blockTable = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var modelSpace = (BlockTableRecord)tr.GetObject(blockTable[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+
+                // VERIFY: RotatedDimension(rotation, xLine1, xLine2, dimLinePoint, text, dimStyleId)
+                // is the standard AutoCAD.NET constructor for an aligned/rotated linear dimension;
+                // dimStyleId defaults to the database's current dimension style.
+                var dim = new RotatedDimension(rotation, point1, point2, dimLinePoint, null, db.Dimstyle);
+                modelSpace.AppendEntity(dim);
+                tr.AddNewlyCreatedDBObject(dim, true);
+
+                tr.Commit();
+                return new JObject { ["ok"] = true, ["handle"] = dim.Handle.ToString(), ["measurement"] = dim.Measurement };
+            }
         }
 
         private static JToken CreateBlockReference(Database db, JObject p)

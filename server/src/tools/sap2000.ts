@@ -156,6 +156,70 @@ export const sap2000Tools = [
   }),
 
   defineTool({
+    name: "sap2000_get_point_list",
+    description: "List the names of every point (joint) object in the model.",
+    inputShape: {},
+    bridgeToolName: "get_point_list",
+  }),
+
+  defineTool({
+    name: "sap2000_get_frame_list",
+    description: "List the names of every frame object in the model.",
+    inputShape: {},
+    bridgeToolName: "get_frame_list",
+  }),
+
+  defineTool({
+    name: "sap2000_get_point_coordinates",
+    description: "Get the global X/Y/Z coordinates of a point by name.",
+    inputShape: {
+      pointName: z.string(),
+    },
+    bridgeToolName: "get_point_coordinates",
+  }),
+
+  defineTool({
+    name: "sap2000_assign_point_restraint",
+    description: "Assign a support restraint to a point — fully fixed by default, or a specific 6-DOF [UX,UY,UZ,RX,RY,RZ] pattern.",
+    inputShape: {
+      pointName: z.string(),
+      fixed: z.boolean().optional().describe("True for a fully fixed support (default); ignored if restraint is given."),
+      restraint: z.array(z.boolean()).length(6).optional().describe("Explicit 6-element [UX, UY, UZ, RX, RY, RZ] restraint pattern."),
+    },
+    bridgeToolName: "assign_point_restraint",
+  }),
+
+  defineTool({
+    name: "sap2000_add_area",
+    description: "Add an area object (slab/wall/shell) from an ordered polygon of 3+ points.",
+    inputShape: {
+      polygon: z.array(z.object({ x: z.number(), y: z.number(), z: z.number() })).min(3),
+      sectionName: z.string().default("Default").describe("Name of an existing area (shell) section."),
+      userName: z.string().optional(),
+    },
+    bridgeToolName: "add_area",
+  }),
+
+  defineTool({
+    name: "sap2000_assign_area_load",
+    description: "Assign a uniform pressure load to an area object under a given load pattern.",
+    inputShape: {
+      areaName: z.string(),
+      loadPattern: z.string(),
+      value: z.number(),
+      direction: z.number().int().optional().describe("CSI load direction code; defaults to global gravity (-Z)."),
+    },
+    bridgeToolName: "assign_area_load",
+  }),
+
+  defineTool({
+    name: "sap2000_unlock_model",
+    description: "Unlock the model after an analysis run so geometry/load edits are possible again (this invalidates existing results until you re-run the analysis).",
+    inputShape: {},
+    bridgeToolName: "unlock_model",
+  }),
+
+  defineTool({
     name: "sap2000_save_file",
     description: "Save the current model, optionally to a new path.",
     inputShape: {

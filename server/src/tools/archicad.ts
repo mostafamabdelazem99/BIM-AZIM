@@ -73,4 +73,46 @@ export const archicadTools = [
     },
     bridgeToolName: "CreateSlabs",
   }),
+
+  defineTool({
+    name: "archicad_get_selected_elements",
+    description: "Get the GUIDs of elements currently selected in ArchiCAD.",
+    inputShape: {},
+    bridgeToolName: "GetSelectedElements",
+  }),
+
+  defineTool({
+    name: "archicad_create_objects",
+    description:
+      "Place one or more library part instances (generic objects — furniture, fixtures, generic components) " +
+      "at given points. Doors and windows are NOT covered by this tool: they're hosted elements that need a " +
+      "host wall GUID and a position along it, which is a different (unimplemented) command shape — this only " +
+      "covers freestanding library parts.",
+    inputShape: {
+      objects: z.array(z.object({
+        libraryPartName: z.string().describe("Name of an existing library part (object) in the project's loaded libraries."),
+        position: z.object({ x: z.number(), y: z.number() }),
+        rotationDegrees: z.number().default(0),
+      })).min(1),
+    },
+    bridgeToolName: "CreateObjects",
+  }),
+
+  defineTool({
+    name: "archicad_get_2d_bounding_boxes",
+    description: "Get the 2D bounding box (in the current floor plan view) for one or more elements by GUID.",
+    inputShape: {
+      guids: z.array(z.string()).min(1),
+    },
+    bridgeToolName: "Get2DBoundingBoxes",
+  }),
+
+  defineTool({
+    name: "archicad_publish_publisher_set",
+    description: "Run an existing Publisher Set (a saved batch export/print definition) by name.",
+    inputShape: {
+      publisherSetName: z.string(),
+    },
+    bridgeToolName: "PublishPublisherSet",
+  }),
 ] as const;

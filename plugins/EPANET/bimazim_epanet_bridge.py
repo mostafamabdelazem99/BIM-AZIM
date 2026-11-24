@@ -170,6 +170,49 @@ class EpanetConnection:
         self._check(self.lib.ENcloseH())
         return timeline
 
+    def run_quality_analysis(self):
+        """Same shape as run_hydraulic_analysis but for water-quality propagation (chlorine decay,
+        age, or a tracer, depending on how the .inp file's [QUALITY] section is set up) — the real
+        ENopenQ/ENinitQ/ENrunQ/ENnextQ/ENcloseQ loop from the Toolkit reference. Requires hydraulics
+        to already be solved; EN_NOSAVE (0) tells ENinitQ not to re-save a hydraulics file here."""
+        self.require_open()
+        self._check(self.lib.ENopenQ())
+        self._check(self.lib.ENinitQ(0))
+
+        node_count = self.get_count(NODE_COUNT_CODE)
+        node_ids = [self.get_node_id(i) for i in range(1, node_count + 1)]
+
+        t = ctypes.c_long(0)
+        tstep = ctypes.c_long(0)
+        timeline = []
+        while True:
+            self._check(self.lib.ENrunQ(ctypes.byref(t)))
+            snapshot = {"time": t.value, "nodes": {}}
+            for nid in node_ids:
+                snapshot["nodes"][nid] = {"quality": self.get_node_value(nid, "quality")}
+            timeline.append(snapshot)
+            self._check(self.lib.ENnextQ(ctypes.byref(tstep)))
+            if tstep.value <= 0:
+                break
+
+        self._check(self.lib.ENcloseQ())
+        return timeline
+
+    def get_pattern_value(self, pattern_id, period):
+        self.require_open()
+        index = ctypes.c_int(0)
+        self._check(self.lib.ENgetpatternindex(pattern_id.encode(), ctypes.byref(index)))
+        value = ctypes.c_double(0)
+        # VERIFY: ENgetpatternvalue periods are 1-indexed per the Toolkit reference.
+        self._check(self.lib.ENgetpatternvalue(index.value, period, ctypes.byref(value)))
+        return value.value
+
+    def set_pattern_value(self, pattern_id, period, value):
+        self.require_open()
+        index = ctypes.c_int(0)
+        self._check(self.lib.ENgetpatternindex(pattern_id.encode(), ctypes.byref(index)))
+        self._check(self.lib.ENsetpatternvalue(index.value, period, ctypes.c_double(value)))
+
 
 connection = EpanetConnection()
 
@@ -205,6 +248,16 @@ def dispatch(tool_name, args):
 
     if tool_name == "run_hydraulic_analysis":
         return {"ok": True, "timeline": connection.run_hydraulic_analysis()}
+
+    if tool_name == "run_quality_analysis":
+        return {"ok": True, "timeline": connection.run_quality_analysis()}
+
+    if tool_name == "get_pattern_value":
+        return {"ok": True, "value": connection.get_pattern_value(args["patternId"], args["period"])}
+
+    if tool_name == "set_pattern_value":
+        connection.set_pattern_value(args["patternId"], args["period"], args["value"])
+        return {"ok": True}
 
     raise ToolError(f"Unknown tool '{tool_name}'.")
 
