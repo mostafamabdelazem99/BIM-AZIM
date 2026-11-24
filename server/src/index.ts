@@ -30,6 +30,8 @@ import { vectorworksTools } from "./tools/vectorworks.js";
 import { agi32Tools } from "./tools/agi32.js";
 import { hammerTools } from "./tools/hammer.js";
 import { registerBridgeTools } from "./tools/bridges.js";
+import { accTools } from "./tools/acc.js";
+import { AccClient } from "./bridge/acc-client.js";
 
 const server = new McpServer({
   name: "bim-azim-server",
@@ -56,6 +58,8 @@ const archicadClient = new ArchicadClient(ENGINES.archicad);
 const vectorworksClient = new TcpEngineClient(ENGINES.vectorworks, "service-vectorworks.json", 8104);
 const agi32Client = new EngineClient(ENGINES.agi32);
 const hammerClient = new EngineClient(ENGINES.hammer);
+// Cloud service, not a local bridge — no port, no local process. See acc-client.ts.
+const accClient = new AccClient();
 
 function registerAll(client: ToolBridge, tools: readonly ToolDefinition[]) {
   for (const tool of tools) {
@@ -85,6 +89,7 @@ registerAll(archicadClient, archicadTools);
 registerAll(vectorworksClient, vectorworksTools);
 registerAll(agi32Client, agi32Tools);
 registerAll(hammerClient, hammerTools);
+registerAll(accClient, accTools);
 registerOfficeTools(server);
 registerBridgeTools(server, revitClient, {
   sap2000: sap2000Client,
@@ -95,10 +100,10 @@ registerBridgeTools(server, revitClient, {
 
 server.tool(
   "bimazim_engine_status",
-  "Check which of the BIM-AZIM engine bridges (Revit, Navisworks Manage, Tekla Structures, AutoCAD, SketchUp, 3ds Max, SAP2000, ETABS, SAFE, Robot Structural Analysis, ETAP, EPANET, IES VE, ArchiCAD, Vectorworks, AGi32, Bentley HAMMER) are currently reachable.",
+  "Check which of the BIM-AZIM engine bridges (Revit, Navisworks Manage, Tekla Structures, AutoCAD, SketchUp, 3ds Max, SAP2000, ETABS, SAFE, Robot Structural Analysis, ETAP, EPANET, IES VE, ArchiCAD, Vectorworks, AGi32, Bentley HAMMER, Autodesk Construction Cloud) are currently reachable.",
   {},
   async () => {
-    const [revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot, etap, epanet, iesve, archicad, vectorworks, agi32, hammer] = await Promise.all([
+    const [revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot, etap, epanet, iesve, archicad, vectorworks, agi32, hammer, acc] = await Promise.all([
       revitClient.health(),
       navisClient.health(),
       teklaClient.health(),
@@ -116,13 +121,14 @@ server.tool(
       vectorworksClient.health(),
       agi32Client.health(),
       hammerClient.health(),
+      accClient.health(),
     ]);
     return {
       content: [
         {
           type: "text" as const,
           text: JSON.stringify(
-            { revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot, etap, epanet, iesve, archicad, vectorworks, agi32, hammer },
+            { revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot, etap, epanet, iesve, archicad, vectorworks, agi32, hammer, acc },
             null,
             2,
           ),

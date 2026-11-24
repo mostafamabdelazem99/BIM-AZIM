@@ -1,6 +1,6 @@
 # BIM-AZIM Architecture
 
-## Eighteen engines, three transport models, five languages
+## Nineteen engines, four transport models, five languages
 
 Revit, Navisworks Manage, and AutoCAD only expose their object models to code running **inside
 their own process** (an `IExternalApplication`/`IExtensionApplication` add-in, or an
@@ -101,6 +101,7 @@ to build against here — see the `// VERIFY:` comment in
 | Vectorworks | n/a | 8104 |
 | AGi32 | n/a | 8105 |
 | Bentley HAMMER | n/a | 8106 |
+| Autodesk Construction Cloud | n/a | none — cloud REST API, no local bridge |
 | ArchiCAD | n/a | 19723 (ArchiCAD's own default, not ours) |
 | Unreal bridge plugin | 30011 | **30012** |
 
@@ -112,7 +113,7 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 476 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 484 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
 `recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), SAP2000 (`sap2000_*`), ETABS (`etabs_*`),
 SAFE (`safe_*`), Robot Structural Analysis (`robot_*`), and Microsoft Office (`office_*`) — unlike
@@ -169,6 +170,7 @@ operations, the C++ bridge for the rest).
 | Vectorworks | 3 (`vectorworks.ts`) | Same shape as IES VE — embedded Python console, blocking script, `vs.*` calls are general-knowledge guesses, **unverified** |
 | AGi32 | 2 (`agi32.ts`) | Late-bound COM, same confidence class as ETAP — builds clean (0 errors), but ProgID/method names are unconfirmed guesses |
 | Bentley HAMMER | 1 (`hammer.ts`) | **Deliberately not a real integration.** Bentley's OpenFlows SDK is required to automate HAMMER and I don't have confident-enough knowledge of its object model to write plausible calls without fabricating an API — so this ships as an honest, reachable HTTP skeleton whose one tool always returns a clear "not implemented" error, rather than invented method calls labeled "unverified." See `plugins/BentleyHammer/README.md` |
+| Autodesk Construction Cloud | 8 (`acc.ts`) | A real, stable, publicly documented REST API (Autodesk Platform Services) — no local plugin, no COM guesswork, the highest-confidence integration in this batch after EPANET. **Not run against a live ACC project in this environment** (needs a user-supplied `BIMAZIM_ACC_TOKEN`); a handful of field names are flagged `// VERIFY:`. See `plugins/ACC/README.md` |
 | Office | 4 (`office.ts`) | Not a bridge — generates/reads `.docx`/`.xlsx`/`.pptx` directly via `docx`/`exceljs`/`pptxgenjs`. No Office installation needed. Verified end-to-end (real files generated and inspected) |
 | Bridges | 2 (`bridges.ts`) | Not an engine — see "Cross-engine bridge tools" below. Live call-tested in this environment (both tools return clean errors when their target engines aren't reachable, with correct per-element failure aggregation); the underlying structural data/analysis calls inherit each engine's own verification status |
 
@@ -178,6 +180,25 @@ published source — not a version difference, a genuinely missing file upstream
 fabricate that contract and risk silently diverging from BIM-Bot's real behavior, the whole
 Dashboard feature is excluded from compilation; those 7 tools reach a plugin that cleanly replies
 "unknown command" instead of crashing.
+
+## Autodesk Construction Cloud / BIM 360 (`server/src/bridge/acc-client.ts`)
+
+A deliberately different shape from every other engine here, added for BIM coordination/
+management workflows rather than authoring or analysis: **no local plugin or bridge process at
+all.** ACC/BIM 360 is a cloud service, so `AccClient` talks straight to Autodesk Platform Services'
+public REST API (https://developer.api.autodesk.com) over plain HTTPS, same reasoning as
+`office.ts` needing no bridge. Auth is a user-supplied `BIMAZIM_ACC_TOKEN` env var (a real APS
+access token the user obtains themselves via Autodesk's documented 3-legged OAuth flow) rather
+than an OAuth consent flow implemented inside this server — that flow needs a registered APS app
+with a callback URL, a genuine per-organization setup step, not something to automate silently.
+See `plugins/ACC/README.md` for the exact setup steps and honesty notes (token expiry/refresh is
+the user's responsibility; only Data Management and Issues are wired up so far, not the full ACC
+API surface).
+
+Confidence here is higher than the late-bound COM bridges (CSI/Robot/ETAP/AGi32): this is a real,
+stable, publicly documented REST API, not COM automation guesswork — a handful of field names
+(exact `acc_create_issue` required fields, the issue-types endpoint path) are flagged `// VERIFY:`
+since those are the parts most likely to drift between API versions.
 
 ## Cross-engine bridge tools (`server/src/tools/bridges.ts`)
 

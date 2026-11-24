@@ -82,6 +82,7 @@ const DEFINE_TOOL_FILES = [
   ["vectorworks.ts", "vectorworks"],
   ["agi32.ts", "agi32"],
   ["hammer.ts", "hammer"],
+  ["acc.ts", "acc"],
 ];
 
 const catalog = [];

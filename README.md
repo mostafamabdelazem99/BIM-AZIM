@@ -5,10 +5,10 @@
 AI-powered automation for **Autodesk Revit**, **Navisworks Manage**, **Tekla Structures**,
 **Unreal Engine**, **AutoCAD**, **SketchUp**, **3ds Max**, **SAP2000**, **ETABS**, **SAFE**,
 **Robot Structural Analysis**, **ETAP**, **EPANET**, **IES VE**, **ArchiCAD**, **Vectorworks**,
-**AGi32**, **Bentley HAMMER**, **ReCap** (via AutoCAD), and **Microsoft Office**
-(Word/Excel/PowerPoint) — 538 MCP tools spanning architecture, structural, HVAC, plumbing,
-electrical, and low-current disciplines, driven from Claude, ChatGPT, Gemini, Cursor, or any
-MCP-compatible client.
+**AGi32**, **Bentley HAMMER**, **Autodesk Construction Cloud**, **ReCap** (via AutoCAD), and
+**Microsoft Office** (Word/Excel/PowerPoint) — 546 MCP tools spanning architecture, structural,
+HVAC, plumbing, electrical, low-current, and BIM coordination, driven from Claude, ChatGPT,
+Gemini, Cursor, or any MCP-compatible client.
 
 Revit and Navisworks support is ported and rebranded from the open-source
 [BIM-Bot](https://github.com/HassanElmathary/BIM-Bot) (MIT licensed) — real, building add-ins, not
@@ -58,7 +58,7 @@ your machine. See [`install.ps1`](install.ps1) for exactly what it does and does
 | Path | What it is |
 |---|---|
 | [`website/`](website/index.html) | Public landing page — animated overview, interactive chat simulation, and a live rotating 3D model preview |
-| [`server/`](server/README.md) | TypeScript MCP server — 476 tool definitions across every engine below plus Office, including 2 cross-engine bridge tools (Revit ↔ structural analysis) |
+| [`server/`](server/README.md) | TypeScript MCP server — 484 tool definitions across every engine below plus Office, including 2 cross-engine bridge tools (Revit ↔ structural analysis) |
 | [`unreal/server/`](unreal/README.md) | Separate standalone MCP server for the Unreal Engine bridge |
 | [`plugins/Revit/`](plugins/Revit/README.md) | Real Revit add-in (ported from BIM-Bot), builds clean 2020-2027 |
 | [`plugins/Navisworks/`](plugins/Navisworks/README.md) | Real Navisworks Manage add-in (ported from BIM-Bot), builds clean 2020-2027 |
@@ -76,6 +76,7 @@ your machine. See [`install.ps1`](install.ps1) for exactly what it does and does
 | [`plugins/Vectorworks/`](plugins/Vectorworks/README.md) | Python script run inside Vectorworks' Script palette (architecture) — manual blocking service, unverified |
 | [`plugins/AGi32/`](plugins/AGi32/README.md) | .NET late-bound COM bridge (lighting/low-current) — unverified, same confidence class as ETAP |
 | [`plugins/BentleyHammer/`](plugins/BentleyHammer/README.md) | Documented skeleton only (plumbing) — needs the real Bentley OpenFlows SDK to become a real integration |
+| [`plugins/ACC/`](plugins/ACC/README.md) | No local bridge — talks straight to Autodesk Construction Cloud/BIM 360's public REST API (BIM coordination: issues, documents, projects) |
 | [`install.ps1`](install.ps1) | One-command installer: detects, builds, deploys, and registers everything above |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Full architecture write-up, including why each engine is wired differently and why ReCap has no plugin of its own |
 | [`docs/TEKLA_INTEGRATION.md`](docs/TEKLA_INTEGRATION.md) | Tool-by-tool reference for the Tekla bridge |
@@ -87,8 +88,8 @@ Real, verified, building code — not a scaffold. Revit (2024/2026 bands), Navis
 (2020/2024/2027), and AutoCAD (2026) plugins build with 0 errors; the CSI bridge
 (SAP2000/ETABS/SAFE), the Robot bridge, the ETAP bridge, and the AGi32 bridge all build with 0
 errors via late-bound COM, with none of those products installed in this environment; the EPANET
-bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 476
-tools registered under unique names (plus Unreal's own separate ~62-tool server — 538 total across
+bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 484
+tools registered under unique names (plus Unreal's own separate ~62-tool server — 546 total across
 both, all shown on the website's live Tool Catalog). Every tool was also call-tested live against a
 running server (no real engine attached) to confirm clean, graceful error handling rather than
 crashes. The four `office_*` tools generate real `.docx`/`.xlsx`/`.pptx` files directly (no
@@ -113,6 +114,11 @@ Microsoft Office installation required) and were verified end-to-end against the
   analysis, pull axial-force results back as Revit parameters. Unit conversion is a manual
   multiplier, not auto-detected, and section/material names aren't translated — see
   `docs/ARCHITECTURE.md`'s "Cross-engine bridge tools" section before relying on this.
+- **Autodesk Construction Cloud needs no local plugin at all** — it's a cloud API, reached directly
+  via Autodesk Platform Services' public REST API, the highest-confidence integration in this repo
+  after EPANET. It does need a user-supplied `BIMAZIM_ACC_TOKEN` (a real APS access token you
+  obtain yourself — this project deliberately doesn't implement an OAuth consent flow for you, see
+  `plugins/ACC/README.md`), and only Data Management + Issues are wired up so far, not full ACC.
 - **ReCap has no plugin/scripting surface of its own** — "integrating" with it means reading
   point-cloud data through the AutoCAD bridge instead (`recap_list_point_clouds`), since that's the
   only way its SDK is actually meant to be used. See `docs/ARCHITECTURE.md`.

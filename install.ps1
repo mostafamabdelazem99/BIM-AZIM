@@ -599,6 +599,7 @@ Write-Host " AGi32 bridge:           $(if ($agi32Ready) { 'built (unverified - s
 Write-Host " Bentley HAMMER bridge:  $(if ($hammerReady) { 'built - but a documented skeleton only, see plugins/BentleyHammer/README.md' } else { 'not built (see message above)' })"
 Write-Host " EPANET bridge:          Python script, no build step - run plugins/EPANET/bimazim_epanet_bridge.py yourself (see its README)"
 Write-Host " ArchiCAD / IES VE / Vectorworks: no BIM-AZIM build step - ArchiCAD needs its JSON command interface enabled; IES VE/Vectorworks need their bundled script run from each program's own console (see their READMEs)"
+Write-Host " Autodesk Construction Cloud: no build step and no local plugin - it's a cloud API. Set BIMAZIM_ACC_TOKEN (see plugins/ACC/README.md) to enable it."
 Write-Host " Unreal server:          $(if ($unrealReady) { 'dependencies installed - the C++ plugin itself is unverified, see plugins/Unreal/README.md' } else { 'not ready (see message above) - the BIM-AZIM-Unreal client entry will not work yet' })"
 Write-Host " AutoCAD plugin:         $(if ($autocadReady) { 'installed - see plugins/AutoCAD/README.md' } else { 'not installed (no AutoCAD detected or build failed - see messages above)' })"
 Write-Host " SketchUp plugin:        $(if ($sketchupVersions.Count -gt 0) { "installed for $($sketchupVersions -join ', ')" } else { 'not installed (no SketchUp detected - see messages above)' })"
