@@ -273,6 +273,7 @@
         <button class="sim-tab active" data-sim="revit">Revit</button>
         <button class="sim-tab" data-sim="navis">Navisworks</button>
         <button class="sim-tab" data-sim="tekla">Tekla Structures</button>
+        <button class="sim-tab" data-sim="sap2000">SAP2000</button>
       </div>
 
       <div class="sim-window">
@@ -349,6 +350,42 @@
               <pre>{ "checkedParts": 1, "clashCount": 0 }</pre>
             </div>
             <div class="sim-msg assistant" data-at="4600">Beam created — HEA200, 6&nbsp;m long. No interferences detected against nearby parts.</div>
+          </div>
+
+          <!-- SAP2000 scenario -->
+          <div class="sim-script" data-script="sap2000" hidden>
+            <div class="sim-msg user" data-at="200">Add a frame from (0,0,0) to (0,0,4) using section "W14X90", then run the analysis and get the base reactions</div>
+            <div class="sim-msg call" data-at="1100">
+              <div class="sim-call-label">Calling <code>sap2000_add_frame</code></div>
+              <pre>{
+  "start": { "x": 0, "y": 0, "z": 0 },
+  "end": { "x": 0, "y": 0, "z": 4 },
+  "sectionName": "W14X90"
+}</pre>
+            </div>
+            <div class="sim-msg result" data-at="2000">
+              <div class="sim-call-label">Result</div>
+              <pre>{ "ok": true, "name": "7" }</pre>
+            </div>
+            <div class="sim-msg call" data-at="2700">
+              <div class="sim-call-label">Calling <code>sap2000_run_analysis</code></div>
+              <pre>{}</pre>
+            </div>
+            <div class="sim-msg result" data-at="3600">
+              <div class="sim-call-label">Result</div>
+              <pre>{ "ok": true }</pre>
+            </div>
+            <div class="sim-msg call" data-at="4300">
+              <div class="sim-call-label">Calling <code>sap2000_get_base_reactions</code></div>
+              <pre>{ "loadCase": "DEAD" }</pre>
+            </div>
+            <div class="sim-msg result" data-at="5200">
+              <div class="sim-call-label">Result</div>
+              <pre>{ "ok": true, "results": [
+  { "loadCase": "DEAD", "fz": 12.4, "mx": 0, "my": 0 }
+] }</pre>
+            </div>
+            <div class="sim-msg assistant" data-at="6000">Column added (frame 7, W14X90), analysis ran cleanly, and the DEAD case base reaction is 12.4&nbsp;kip vertical.</div>
           </div>
 
         </div>
