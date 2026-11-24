@@ -65,6 +65,8 @@ namespace BimAzimPlugin.Core
                     return GetSelectedElements(uidoc!);
                 case "get_elements":
                     return GetElements(doc, parameters);
+                case "get_structural_framing_geometry":
+                    return GetStructuralFramingGeometry(doc, parameters);
                 case "generate_dynamic_schedule":
                     return GenerateDynamicSchedule(doc, parameters);
                 case "get_parameters":
@@ -886,6 +888,87 @@ namespace BimAzimPlugin.Core
             }
 
             return new JObject { ["totalCount"] = hostTotalCount, ["count"] = hostResult.Count, ["offset"] = offset, ["limit"] = limit, ["hasMore"] = (offset + hostResult.Count) < hostTotalCount, ["elements"] = hostResult };
+        }
+
+        /// <summary>
+        /// Structural geometry export for the BIM-&gt;structural-analysis bridge tools
+        /// (bimazim_sync_revit_to_structural / bimazim_pull_structural_results_to_revit in the
+        /// MCP server). Returns start/end points in Revit's internal units (decimal feet — always
+        /// feet regardless of the project's display units, a stable, documented Revit API fact),
+        /// plus the structural material and type name, for every element in "Structural Framing"
+        /// or "Structural Columns". The caller is responsible for converting feet to whatever unit
+        /// system the target structural-analysis engine's model is set up in — see the bridge
+        /// tool's own unit-conversion parameter.
+        /// </summary>
+        private static JToken GetStructuralFramingGeometry(Document doc, JObject parameters)
+        {
+            var category = parameters["category"]?.ToString() ?? "Structural Framing";
+            var builtInCat = GetBuiltInCategory(category);
+            if (builtInCat != BuiltInCategory.OST_StructuralFraming && builtInCat != BuiltInCategory.OST_StructuralColumns)
+                throw new ArgumentException("category must be 'Structural Framing' or 'Structural Columns'.");
+
+            var collector = new FilteredElementCollector(doc).OfCategory(builtInCat).WhereElementIsNotElementType();
+            var result = new JArray();
+
+            foreach (var elem in collector)
+            {
+                XYZ start, end;
+                if (elem.Location is LocationCurve lc)
+                {
+                    start = lc.Curve.GetEndPoint(0);
+                    end = lc.Curve.GetEndPoint(1);
+                }
+                else if (elem.Location is LocationPoint lp)
+                {
+                    // VERIFY: FAMILY_BASE_LEVEL_PARAM/FAMILY_TOP_LEVEL_PARAM + their offset
+                    // counterparts are the standard built-in parameters for a point-based
+                    // structural column's vertical extents, but a slanted/non-vertical column
+                    // using a plain LocationPoint (rather than LocationCurve) would not be
+                    // represented correctly by this base/top-elevation simplification.
+                    double baseElev = GetLevelElevationParam(doc, elem, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM)
+                        + (elem.get_Parameter(BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM)?.AsDouble() ?? 0);
+                    double topElev = GetLevelElevationParam(doc, elem, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM)
+                        + (elem.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM)?.AsDouble() ?? 0);
+                    start = new XYZ(lp.Point.X, lp.Point.Y, baseElev);
+                    end = new XYZ(lp.Point.X, lp.Point.Y, topElev);
+                }
+                else
+                {
+                    continue; // no usable location (e.g. a group or an unusual host condition)
+                }
+
+                string materialName = "";
+                var structMatParam = elem.get_Parameter(BuiltInParameter.STRUCTURAL_MATERIAL_PARAM);
+                if (structMatParam != null && structMatParam.HasValue)
+                {
+                    var matId = structMatParam.AsElementId();
+                    if (matId != null && matId.Val() > 0)
+                        materialName = (doc.GetElement(matId) as Autodesk.Revit.DB.Material)?.Name ?? "";
+                }
+
+                var typeElem = doc.GetElement(elem.GetTypeId());
+
+                result.Add(new JObject
+                {
+                    ["elementId"] = elem.Id.Val(),
+                    ["category"] = elem.Category?.Name ?? "Unknown",
+                    ["familyName"] = (typeElem as ElementType)?.FamilyName ?? "",
+                    ["typeName"] = typeElem?.Name ?? "",
+                    ["materialName"] = materialName,
+                    ["startPointFeet"] = new JObject { ["x"] = start.X, ["y"] = start.Y, ["z"] = start.Z },
+                    ["endPointFeet"] = new JObject { ["x"] = end.X, ["y"] = end.Y, ["z"] = end.Z },
+                });
+            }
+
+            return new JObject { ["count"] = result.Count, ["unitsNote"] = "Points are in Revit internal units (decimal feet).", ["elements"] = result };
+        }
+
+        private static double GetLevelElevationParam(Document doc, Element elem, BuiltInParameter levelParam)
+        {
+            var param = elem.get_Parameter(levelParam);
+            if (param == null || !param.HasValue) return 0;
+            var level = doc.GetElement(param.AsElementId()) as Level;
+            return level?.Elevation ?? 0;
         }
 
         private static JToken GetParameters(Document doc, JObject parameters)

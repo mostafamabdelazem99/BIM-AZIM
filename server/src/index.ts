@@ -29,6 +29,7 @@ import { ArchicadClient } from "./bridge/archicad-client.js";
 import { vectorworksTools } from "./tools/vectorworks.js";
 import { agi32Tools } from "./tools/agi32.js";
 import { hammerTools } from "./tools/hammer.js";
+import { registerBridgeTools } from "./tools/bridges.js";
 
 const server = new McpServer({
   name: "bim-azim-server",
@@ -85,6 +86,12 @@ registerAll(vectorworksClient, vectorworksTools);
 registerAll(agi32Client, agi32Tools);
 registerAll(hammerClient, hammerTools);
 registerOfficeTools(server);
+registerBridgeTools(server, revitClient, {
+  sap2000: sap2000Client,
+  etabs: etabsClient,
+  safe: safeClient,
+  robot: robotClient,
+});
 
 server.tool(
   "bimazim_engine_status",

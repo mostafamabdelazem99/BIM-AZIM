@@ -442,6 +442,19 @@ export const revitTools = [
   }),
 
   defineTool({
+    name: "revit_get_structural_framing_geometry",
+    description:
+      "Get start/end points (in Revit's internal decimal-feet units), material, and family/type name for every " +
+      "element in \"Structural Framing\" (beams/braces) or \"Structural Columns\" — the data source for the " +
+      "bimazim_sync_revit_to_structural bridge tool. Points are NOT converted to any other unit system; the " +
+      "caller converts feet to whatever units the target structural-analysis engine's model uses.",
+    inputShape: {
+      category: z.enum(["Structural Framing", "Structural Columns"]).default("Structural Framing"),
+    },
+    bridgeToolName: "get_structural_framing_geometry",
+  }),
+
+  defineTool({
     name: "revit_get_parameters",
     description: "Get all parameters (instance and type) for a specific element by its ID.",
     inputShape: {

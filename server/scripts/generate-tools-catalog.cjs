@@ -89,6 +89,7 @@ for (const [file, engine] of DEFINE_TOOL_FILES) {
   catalog.push(...extractDefineTool(path.join(ROOT, "server", "src", "tools", file), engine));
 }
 catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "office.ts"), "office", '"'));
+catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "bridges.ts"), "bridges", '"'));
 catalog.push(...extractServerTool(path.join(ROOT, "unreal", "server", "src", "index.js"), "unreal", "'"));
 
 const missingDescription = catalog.filter((t) => !t.description);

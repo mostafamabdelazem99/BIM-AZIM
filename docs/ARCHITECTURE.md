@@ -112,7 +112,7 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 438 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 441 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
 `recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), SAP2000 (`sap2000_*`), ETABS (`etabs_*`),
 SAFE (`safe_*`), Robot Structural Analysis (`robot_*`), and Microsoft Office (`office_*`) — unlike
@@ -151,7 +151,7 @@ operations, the C++ bridge for the rest).
 
 | Engine | Tools | Status |
 |---|---|---|
-| Revit | 210 (across `revit.ts`, `revit-ai.ts`, `revit-integrations.ts`, `revit-documentation.ts`) | Plugin builds clean (0 errors, RevitVersion 2024 & 2026 verified) |
+| Revit | 211 (across `revit.ts`, `revit-ai.ts`, `revit-integrations.ts`, `revit-documentation.ts`) | Plugin builds clean (0 errors, RevitVersion 2024 & 2026 verified). Includes `revit_get_structural_framing_geometry`, added for the cross-engine bridge tools below |
 | Navisworks | 65 (across `navisworks.ts`, `navis-ai.ts`, `navis-dashboard.ts`) | Plugin builds clean (0 errors, NavisYear 2020/2024/2027 verified). 7 dashboard tools reach a plugin feature that's stubbed — see below |
 | Tekla | 14 | Bridge code written against the Open API from documentation alone — **unverified on real hardware**, every uncertain call flagged `// VERIFY:` |
 | Unreal | 62 (separate server) | Node server verified (71/71 tests pass); the C++ editor plugin is **unverified** — no local Unreal Engine available |
@@ -170,6 +170,7 @@ operations, the C++ bridge for the rest).
 | AGi32 | 2 (`agi32.ts`) | Late-bound COM, same confidence class as ETAP — builds clean (0 errors), but ProgID/method names are unconfirmed guesses |
 | Bentley HAMMER | 1 (`hammer.ts`) | **Deliberately not a real integration.** Bentley's OpenFlows SDK is required to automate HAMMER and I don't have confident-enough knowledge of its object model to write plausible calls without fabricating an API — so this ships as an honest, reachable HTTP skeleton whose one tool always returns a clear "not implemented" error, rather than invented method calls labeled "unverified." See `plugins/BentleyHammer/README.md` |
 | Office | 4 (`office.ts`) | Not a bridge — generates/reads `.docx`/`.xlsx`/`.pptx` directly via `docx`/`exceljs`/`pptxgenjs`. No Office installation needed. Verified end-to-end (real files generated and inspected) |
+| Bridges | 2 (`bridges.ts`) | Not an engine — see "Cross-engine bridge tools" below. Live call-tested in this environment (both tools return clean errors when their target engines aren't reachable, with correct per-element failure aggregation); the underlying structural data/analysis calls inherit each engine's own verification status |
 
 **Navisworks dashboard gap**: the 7 `navis_dashboard_*` tools call into a JSON config contract
 (`DashboardConfig`, `PageSpec`, `VisualSpec`, …) that doesn't exist anywhere in BIM-Bot's own
@@ -177,6 +178,40 @@ published source — not a version difference, a genuinely missing file upstream
 fabricate that contract and risk silently diverging from BIM-Bot's real behavior, the whole
 Dashboard feature is excluded from compilation; those 7 tools reach a plugin that cleanly replies
 "unknown command" instead of crashing.
+
+## Cross-engine bridge tools (`server/src/tools/bridges.ts`)
+
+Every other tool in this repo forwards to exactly one engine's bridge (`defineTool` +
+`bridgeToolName` + `registerAll(client, tools)` — see `tools/types.ts`'s `makeBridgeHandler`). The
+two tools in `bridges.ts` are the one deliberate exception: they call **two** engine clients from
+inside a single handler, so they're registered directly via `registerBridgeTools(server, ...)` in
+`index.ts` rather than through the single-bridge catalog pattern.
+
+**Why this pair, not all 153 possible engine-to-engine combinations**: "bridge the connected
+engines together" is only meaningful for the one real, broadly-used workflow it actually matches —
+pushing structural geometry from a BIM authoring tool out to analysis software and pulling results
+back. Most other pairs (EPANET talking to AGi32, say) have no real-world reason to exchange data.
+
+- **`bimazim_sync_revit_to_structural`** calls `revit_get_structural_framing_geometry` (new Revit
+  command, `CommandExecutor.GetStructuralFramingGeometry` — reads `LocationCurve`/`LocationPoint`
+  geometry for Structural Framing or Structural Columns, in Revit's internal decimal-feet units),
+  then creates a matching frame (SAP2000/ETABS/SAFE, via `add_frame`) or node pair + bar (Robot,
+  via `add_node`/`add_bar`) per element, returning a Revit-element-ID -> structural-name/number
+  mapping table.
+- **`bimazim_pull_structural_results_to_revit`** takes that mapping back, reads each member's axial
+  force (`get_frame_forces`/`get_bar_forces`), and writes it onto the matching Revit element via
+  the existing `modify_element` command — the Revit parameter must already exist (this tool sets
+  values, it doesn't define new project parameters).
+
+**Honesty notes, read before using this for anything real**:
+- **Unit conversion is manual, not detected.** `unitScale` (default `0.3048`, feet->meters)
+  multiplies every coordinate; get it wrong and the structural model comes out the wrong size. There
+  is no way to query the target engine's current unit system through any tool in this repo yet.
+- **No section/material translation.** `sectionName` must already exist in the target model
+  (define it first via e.g. `sap2000_define_frame_section`) — Revit type names aren't mapped to
+  CSI/Robot section names automatically.
+- **Inherits every underlying engine's own verification status** — e.g. a sync to SAP2000 carries
+  the same unverified-`ref`-array-`Results.*` caveat the CSI bridge itself documents.
 
 ## Known dependency advisories (deliberately not force-upgraded)
 
@@ -196,7 +231,7 @@ dependency, which would itself be a breaking change — so both are documented i
 and description on the website is read straight from `server/src/tools/*.ts` and
 `unreal/server/src/index.js`, not hand-copied. `server/scripts/generate-tools-catalog.cjs`
 regex-parses each file's registration calls (`defineTool({...})` for the main server's files,
-`server.tool("name", "description", ...)` for `office.ts` and the Unreal server) and writes the
+`server.tool("name", "description", ...)` for `office.ts`, `bridges.ts`, and the Unreal server) and writes the
 flat `{engine, name, description}` array the website fetches:
 
 ```bash
