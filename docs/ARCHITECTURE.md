@@ -1,6 +1,6 @@
 # BIM-AZIM Architecture
 
-## Seven engines, three transport models, three languages
+## Eleven engines, three transport models, four languages
 
 Revit, Navisworks Manage, and AutoCAD only expose their object models to code running **inside
 their own process** (an `IExternalApplication`/`IExtensionApplication` add-in, or an
@@ -38,6 +38,24 @@ built-in Remote Control API, port 30010, plus a small custom `BimAzimMCPBridge` 
 30012 for the handful of operations Remote Control doesn't cover — screenshots, notifications,
 Blueprint graph editing).
 
+**SAP2000, ETABS, and SAFE share one bridge, built differently from Tekla's.** All three CSI
+products expose the identical "OAPI" object model (`SapModel`, with the same method names for
+points, frames, load patterns, analysis, and results across all three), so one project —
+`plugins/CSI/BimAzim.CsiBridge` — serves all of them, picking the product (and its port) at
+startup via the `BIMAZIM_CSI_PRODUCT` env var. Unlike the Tekla bridge, which references real Tekla
+DLLs and needs an actual Tekla install just to *compile*, the CSI bridge talks to SAP2000/ETABS/SAFE
+entirely through **late-bound COM** — C#'s `dynamic` keyword + `Type.GetTypeFromProgID()` +
+`Activator.CreateInstance()` (`plugins/CSI/BimAzim.CsiBridge/CsiConnection.cs`) — so it builds clean
+with none of the three installed, at the cost of real uncertainty about the exact COM ProgIDs CSI's
+two API generations register (flagged `// VERIFY:`). It attaches to an already-running session
+rather than launching one, same as Tekla's approach.
+
+**Autodesk Robot Structural Analysis gets its own bridge**, not a shared one with CSI — it exposes
+a completely different COM object model (**RobotOM**: `RobotApplication`/`Project`/`Structure`/
+`Bars`/`Nodes`, ProgID `"Robot.Application"`) that has nothing in common with CSI's OAPI. Same
+late-bound-COM approach and build-without-install tradeoff as the CSI bridge, in its own project
+(`plugins/Robot/BimAzim.RobotBridge`).
+
 **ReCap has no standalone plugin surface at all.** Its SDK (`AcDbPointCloudEx`, `RCProject`, …) is
 designed to be called *from inside another host app's plugin* — AutoCAD, Revit, Civil 3D — not
 hosted by ReCap itself; ReCap ships no extension/scripting mechanism of its own to attach a plugin
@@ -58,6 +76,10 @@ to build against here — see the `// VERIFY:` comment in
 | AutoCAD | n/a | **8094** |
 | SketchUp | n/a | **8095** |
 | 3ds Max | n/a | **8096** |
+| SAP2000 | n/a | 8097 |
+| ETABS | n/a | 8098 |
+| SAFE | n/a | 8099 |
+| Robot Structural Analysis | n/a | 8100 |
 | Unreal bridge plugin | 30011 | **30012** |
 
 ## Layers
@@ -68,14 +90,16 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 349 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 410 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
-`recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), and Microsoft Office (`office_*`) — unlike
+`recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), SAP2000 (`sap2000_*`), ETABS (`etabs_*`),
+SAFE (`safe_*`), Robot Structural Analysis (`robot_*`), and Microsoft Office (`office_*`) — unlike
 BIM-Bot, which needs two separate client entries (one env-scoped for Navisworks) because its
 single server only exposes `navis_*` tools when told to. BIM-AZIM's server always registers
 everything, so one entry is enough. Routes every in-process engine (Revit, Navisworks, AutoCAD,
-SketchUp, 3ds Max) over the same TCP bridge class (`bridge/tcp-engine-client.ts`) and Tekla over
-plain HTTP (`bridge/engine-client.ts`).
+SketchUp, 3ds Max) over the same TCP bridge class (`bridge/tcp-engine-client.ts`) and every
+out-of-process engine (Tekla, SAP2000, ETABS, SAFE, Robot) over plain HTTP
+(`bridge/engine-client.ts`).
 
 ### 3. Unreal MCP Server (`unreal/server/`)
 Entirely separate Node process, registered as a second client entry (`BIM-AZIM-Unreal`). Not
@@ -97,6 +121,9 @@ operations, the C++ bridge for the rest).
 - `plugins/SketchUp/bimazim_sketchup(.rb)` — BIM-AZIM's own code, a Ruby `SketchupExtension`.
 - `plugins/3dsMax/bimazim_max` + `startup_bimazim.py` — BIM-AZIM's own code, a Python
   `scripts/startup/` entry using `pymxs`.
+- `plugins/CSI/BimAzim.CsiBridge` — BIM-AZIM's own code; one bridge serves SAP2000/ETABS/SAFE via
+  late-bound COM against CSI's OAPI, selected at launch by `BIMAZIM_CSI_PRODUCT`.
+- `plugins/Robot/BimAzim.RobotBridge` — BIM-AZIM's own code; late-bound COM against RobotOM.
 
 ## What's real vs. flagged
 
@@ -109,6 +136,10 @@ operations, the C++ bridge for the rest).
 | AutoCAD | 21 (`autocad.ts`, incl. 1 `recap_*` tool) | Plugin builds clean against the real `AutoCAD.NET` package (0 errors) — but **unverified against a live AutoCAD session**, no local install available |
 | SketchUp | 16 (`sketchup.ts`) | Real Ruby against the documented SketchUp API — **unverified**, no Ruby interpreter or SketchUp install available in this environment to run it against |
 | 3ds Max | 19 (`max.ts`) | Real Python against the documented `pymxs` API, byte-compiles clean (`python -m py_compile`) — **unverified**, no 3ds Max install available to run it against |
+| SAP2000 | 16 (`sap2000.ts`) | Bridge code written against CSI's OAPI from documentation alone, builds clean (0 errors, late-bound COM — no SAP2000 install needed to build) — **unverified on real hardware**, the exact ProgIDs and the `ref`-array-out-param `Results.*` calls are flagged `// VERIFY:` |
+| ETABS | 16 (`etabs.ts`) | Same `BimAzim.CsiBridge` as SAP2000 (identical OAPI), run with `BIMAZIM_CSI_PRODUCT=etabs` — same verification status |
+| SAFE | 16 (`safe.ts`) | Same `BimAzim.CsiBridge` as SAP2000 (identical OAPI), run with `BIMAZIM_CSI_PRODUCT=safe` — same verification status |
+| Robot | 13 (`robot.ts`) | Bridge code written against RobotOM from documentation alone, builds clean (0 errors, late-bound COM — no Robot install needed to build) — **unverified on real hardware**, flagged `// VERIFY:` |
 | Office | 4 (`office.ts`) | Not a bridge — generates/reads `.docx`/`.xlsx`/`.pptx` directly via `docx`/`exceljs`/`pptxgenjs`. No Office installation needed. Verified end-to-end (real files generated and inspected) |
 
 **Navisworks dashboard gap**: the 7 `navis_dashboard_*` tools call into a JSON config contract
@@ -183,10 +214,15 @@ pulled from somewhere else.
 
 - **Source the real Navisworks dashboard config contract** from a newer BIM-Bot release, once
   available, to un-stub the 7 dashboard tools.
-- **Verify the Tekla bridge, Unreal C++ plugin, AutoCAD plugin, SketchUp extension, and 3ds Max
-  script on real installs** — the single biggest confidence gap in the project. Everything else
-  here has been built-and-run-verified; these five have only been built against documentation (or,
-  for AutoCAD, compiled against the real API but never run inside AutoCAD itself).
+- **Verify the Tekla bridge, Unreal C++ plugin, AutoCAD plugin, SketchUp extension, 3ds Max
+  script, CSI bridge, and Robot bridge on real installs** — the single biggest confidence gap in
+  the project. Everything else here has been built-and-run-verified; these seven have only been
+  built against documentation (or, for AutoCAD, compiled against the real API but never run inside
+  AutoCAD itself). The CSI and Robot bridges carry an extra risk worth calling out: the `ref`-array
+  out-parameters used throughout CSI's `Results.*` methods (joint displacements, frame forces, base
+  reactions) have not been confirmed to bind correctly through C#'s `dynamic` COM binder — if they
+  don't, the fix is switching just those calls to early-bound interop against the real CSiOAPI
+  assembly rather than forcing them through `dynamic`.
 - **Extend the AutoCAD plugin to older version bands** (net48, pre-2025) the way the Revit plugin
   covers 2020-2027 — only one band (2026) is covered so far.
 - **Source the real ReCap SDK** (Autodesk Developer Network, not on NuGet) to go beyond

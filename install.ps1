@@ -106,6 +106,29 @@ function Get-MaxYears {
     return $years
 }
 
+function Get-CsiProductYears($productFolderPrefix) {
+    # VERIFY: CSI products install under "C:\Program Files\Computers and Structures\<Product> <version>"
+    # historically (e.g. "SAP2000 24", "ETABS 21", "SAFE 21") — folder-name format (year vs. major
+    # version number) varies by CSI product/release; this is informational only (see Build-CsiBridge
+    # below — the bridge itself needs none of these paths to build, since it's late-bound COM).
+    $root = "C:\Program Files\Computers and Structures"
+    if (-not (Test-Path $root)) { return @() }
+    return Get-ChildItem $root -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like "$productFolderPrefix*" } |
+        ForEach-Object { $_.Name }
+}
+
+function Get-RobotStructuralAnalysisPath {
+    # VERIFY: Autodesk Robot Structural Analysis installs under
+    # "C:\Program Files\Autodesk\Robot Structural Analysis Professional <year>" historically;
+    # informational only, same reasoning as Get-CsiProductYears above.
+    $root = "C:\Program Files\Autodesk"
+    if (-not (Test-Path $root)) { return $null }
+    return Get-ChildItem $root -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like "Robot Structural Analysis*" } |
+        Select-Object -First 1 -ExpandProperty Name
+}
+
 function Get-TeklaStructuresBin {
     # Tekla Structures installs as C:\Program Files\Tekla Structures\<version>\nt\bin on 64-bit builds.
     $root = "C:\Program Files\Tekla Structures"
@@ -212,6 +235,67 @@ function Build-TeklaBridge {
         return $false
     }
     Write-Ok "Tekla bridge built: $($builtExe.FullName)"
+    return $true
+}
+
+function Build-CsiBridge {
+    Write-Step "Checking for CSI SAP2000 / ETABS / SAFE"
+    $sap2000 = Get-CsiProductYears "SAP2000"
+    $etabs = Get-CsiProductYears "ETABS"
+    $safe = Get-CsiProductYears "SAFE"
+    if ($sap2000.Count -gt 0) { Write-Ok "Found SAP2000: $($sap2000 -join ', ')" } else { Write-Warn2 "No SAP2000 install detected" }
+    if ($etabs.Count -gt 0) { Write-Ok "Found ETABS: $($etabs -join ', ')" } else { Write-Warn2 "No ETABS install detected" }
+    if ($safe.Count -gt 0) { Write-Ok "Found SAFE: $($safe -join ', ')" } else { Write-Warn2 "No SAFE install detected" }
+
+    $dotnetExe = Get-DotnetPath
+    if (-not $dotnetExe) {
+        Write-Warn2 ".NET SDK not found - skipping the CSI bridge build. Install the .NET 8 SDK (https://dotnet.microsoft.com/download) and re-run this installer."
+        return $false
+    }
+
+    # Unlike the Tekla bridge, this one needs none of SAP2000/ETABS/SAFE installed to build - it
+    # talks to whichever is running entirely through late-bound COM (see plugins/CSI/BimAzim.CsiBridge/
+    # CsiConnection.cs). So it's always built if the .NET SDK is present; which product it actually
+    # attaches to at runtime is chosen via the BIMAZIM_CSI_PRODUCT env var (sap2000/etabs/safe) when
+    # you start plugins/CSI/BimAzim.CsiBridge/bin/Release/net48/BimAzim.CsiBridge.exe.
+    Write-Step "Building the CSI bridge (SAP2000 / ETABS / SAFE)"
+    $proj = Join-Path $AppDir "plugins\CSI\BimAzim.CsiBridge\BimAzim.CsiBridge.csproj"
+    $buildOutput = & $dotnetExe build $proj -c Release 2>&1
+    $builtExe = Join-Path $AppDir "plugins\CSI\BimAzim.CsiBridge\bin\Release\net48\BimAzim.CsiBridge.exe"
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $builtExe)) {
+        Write-Warn2 "CSI bridge build did not produce an .exe - see plugins/CSI/README.md"
+        Write-Host "      Last lines of dotnet build output:" -ForegroundColor DarkGray
+        $buildOutput | Select-Object -Last 15 | ForEach-Object { Write-Host "      $_" -ForegroundColor DarkGray }
+        return $false
+    }
+    Write-Ok "CSI bridge built: $builtExe"
+    return $true
+}
+
+function Build-RobotBridge {
+    Write-Step "Checking for Autodesk Robot Structural Analysis"
+    $robotFound = Get-RobotStructuralAnalysisPath
+    if ($robotFound) { Write-Ok "Found: $robotFound" } else { Write-Warn2 "No Robot Structural Analysis install detected" }
+
+    $dotnetExe = Get-DotnetPath
+    if (-not $dotnetExe) {
+        Write-Warn2 ".NET SDK not found - skipping the Robot bridge build. Install the .NET 8 SDK (https://dotnet.microsoft.com/download) and re-run this installer."
+        return $false
+    }
+
+    # Same reasoning as the CSI bridge above - late-bound COM via RobotOM, no local install needed
+    # to build (see plugins/Robot/BimAzim.RobotBridge/RobotConnection.cs).
+    Write-Step "Building the Robot bridge"
+    $proj = Join-Path $AppDir "plugins\Robot\BimAzim.RobotBridge\BimAzim.RobotBridge.csproj"
+    $buildOutput = & $dotnetExe build $proj -c Release 2>&1
+    $builtExe = Join-Path $AppDir "plugins\Robot\BimAzim.RobotBridge\bin\Release\net48\BimAzim.RobotBridge.exe"
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $builtExe)) {
+        Write-Warn2 "Robot bridge build did not produce an .exe - see plugins/Robot/README.md"
+        Write-Host "      Last lines of dotnet build output:" -ForegroundColor DarkGray
+        $buildOutput | Select-Object -Last 15 | ForEach-Object { Write-Host "      $_" -ForegroundColor DarkGray }
+        return $false
+    }
+    Write-Ok "Robot bridge built: $builtExe"
     return $true
 }
 
@@ -440,7 +524,7 @@ function Configure-AiClients {
 
 Write-Host ""
 Write-Host "  BIM-AZIM installer" -ForegroundColor Magenta
-Write-Host "  AI automation for Revit, Navisworks, Tekla, Unreal, AutoCAD, SketchUp and 3ds Max" -ForegroundColor DarkGray
+Write-Host "  AI automation for Revit, Navisworks, Tekla, Unreal, AutoCAD, SketchUp, 3ds Max, SAP2000, ETABS, SAFE and Robot" -ForegroundColor DarkGray
 Write-Host ""
 
 Ensure-Node
@@ -450,6 +534,8 @@ $unrealReady = Build-UnrealServer
 $revitYears = Build-RevitPlugin
 $navisYears = Build-NavisworksPlugin
 $teklaReady = Build-TeklaBridge
+$csiReady = Build-CsiBridge
+$robotReady = Build-RobotBridge
 $autocadReady = Build-AutoCadPlugin
 $sketchupVersions = Deploy-SketchUpPlugin
 $maxYears = Deploy-MaxPlugin
@@ -463,6 +549,8 @@ Write-Host " MCP server:            ready ($ServerEntry)"
 Write-Host " Revit plugin:           $(if ($revitYears.Count -gt 0) { "installed for $($revitYears -join ', ')" } else { 'not installed (no Revit detected or build failed - see messages above)' })"
 Write-Host " Navisworks plugin:      $(if ($navisYears.Count -gt 0) { "installed for $($navisYears -join ', ')" } else { 'not installed (no Navisworks detected or build failed - see messages above)' })"
 Write-Host " Tekla bridge:           $(if ($teklaReady) { 'built - see plugins/Tekla/README.md to start it' } else { 'not built (see message above)' })"
+Write-Host " CSI bridge:             $(if ($csiReady) { 'built - see plugins/CSI/README.md to start it (one process per SAP2000/ETABS/SAFE)' } else { 'not built (see message above)' })"
+Write-Host " Robot bridge:           $(if ($robotReady) { 'built - see plugins/Robot/README.md to start it' } else { 'not built (see message above)' })"
 Write-Host " Unreal server:          $(if ($unrealReady) { 'dependencies installed - the C++ plugin itself is unverified, see plugins/Unreal/README.md' } else { 'not ready (see message above) - the BIM-AZIM-Unreal client entry will not work yet' })"
 Write-Host " AutoCAD plugin:         $(if ($autocadReady) { 'installed - see plugins/AutoCAD/README.md' } else { 'not installed (no AutoCAD detected or build failed - see messages above)' })"
 Write-Host " SketchUp plugin:        $(if ($sketchupVersions.Count -gt 0) { "installed for $($sketchupVersions -join ', ')" } else { 'not installed (no SketchUp detected - see messages above)' })"

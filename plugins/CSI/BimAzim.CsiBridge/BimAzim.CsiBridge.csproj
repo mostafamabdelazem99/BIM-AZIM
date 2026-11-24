@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>BimAzim.CsiBridge</AssemblyName>
+    <RootNamespace>BimAzim.CsiBridge</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <!--
+    No CSI product reference is needed here — unlike the Tekla bridge, this project talks to
+    SAP2000/ETABS/SAFE entirely through late-bound COM (`dynamic` + ProgID lookup at runtime, see
+    CsiConnection.cs), so it builds clean with none of SAP2000/ETABS/SAFE installed. The tradeoff
+    is documented in CsiConnection.cs: the exact COM ProgIDs can only be confirmed against a real
+    installed copy.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <!-- Required by the compiler to bind `dynamic` COM calls (CsiConnection.cs, Tools/*.cs). -->
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+</Project>

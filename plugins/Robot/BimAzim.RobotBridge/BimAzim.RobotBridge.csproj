@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>BimAzim.RobotBridge</AssemblyName>
+    <RootNamespace>BimAzim.RobotBridge</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <!--
+    No Autodesk Robot reference is needed here — like the CSI bridge, this project talks to Robot
+    Structural Analysis entirely through late-bound COM (`dynamic` + ProgID "Robot.Application" at
+    runtime, see RobotConnection.cs), so it builds clean with no RobotOM install present.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <!-- Required by the compiler to bind `dynamic` COM calls. -->
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+</Project>

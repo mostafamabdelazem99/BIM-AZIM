@@ -17,6 +17,10 @@ import { registerOfficeTools } from "./tools/office.js";
 import { autocadTools } from "./tools/autocad.js";
 import { sketchupTools } from "./tools/sketchup.js";
 import { maxTools } from "./tools/max.js";
+import { sap2000Tools } from "./tools/sap2000.js";
+import { etabsTools } from "./tools/etabs.js";
+import { safeTools } from "./tools/safe.js";
+import { robotTools } from "./tools/robot.js";
 
 const server = new McpServer({
   name: "bim-azim-server",
@@ -31,6 +35,11 @@ const teklaClient = new EngineClient(ENGINES.tekla);
 const autocadClient = new TcpEngineClient(ENGINES.autocad, "service-autocad.json", 8094);
 const sketchupClient = new TcpEngineClient(ENGINES.sketchup, "service-sketchup.json", 8095);
 const maxClient = new TcpEngineClient(ENGINES.max, "service-max.json", 8096);
+// SAP2000/ETABS/SAFE/Robot are all out-of-process HTTP bridges, same as Tekla.
+const sap2000Client = new EngineClient(ENGINES.sap2000);
+const etabsClient = new EngineClient(ENGINES.etabs);
+const safeClient = new EngineClient(ENGINES.safe);
+const robotClient = new EngineClient(ENGINES.robot);
 
 function registerAll(client: ToolBridge, tools: readonly ToolDefinition[]) {
   for (const tool of tools) {
@@ -49,26 +58,34 @@ registerAll(teklaClient, teklaTools);
 registerAll(autocadClient, autocadTools);
 registerAll(sketchupClient, sketchupTools);
 registerAll(maxClient, maxTools);
+registerAll(sap2000Client, sap2000Tools);
+registerAll(etabsClient, etabsTools);
+registerAll(safeClient, safeTools);
+registerAll(robotClient, robotTools);
 registerOfficeTools(server);
 
 server.tool(
   "bimazim_engine_status",
-  "Check which of the BIM-AZIM engine bridges (Revit, Navisworks Manage, Tekla Structures, AutoCAD, SketchUp, 3ds Max) are currently reachable.",
+  "Check which of the BIM-AZIM engine bridges (Revit, Navisworks Manage, Tekla Structures, AutoCAD, SketchUp, 3ds Max, SAP2000, ETABS, SAFE, Robot Structural Analysis) are currently reachable.",
   {},
   async () => {
-    const [revit, navisworks, tekla, autocad, sketchup, max] = await Promise.all([
+    const [revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot] = await Promise.all([
       revitClient.health(),
       navisClient.health(),
       teklaClient.health(),
       autocadClient.health(),
       sketchupClient.health(),
       maxClient.health(),
+      sap2000Client.health(),
+      etabsClient.health(),
+      safeClient.health(),
+      robotClient.health(),
     ]);
     return {
       content: [
         {
           type: "text" as const,
-          text: JSON.stringify({ revit, navisworks, tekla, autocad, sketchup, max }, null, 2),
+          text: JSON.stringify({ revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot }, null, 2),
         },
       ],
     };

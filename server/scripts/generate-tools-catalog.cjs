@@ -71,6 +71,10 @@ const DEFINE_TOOL_FILES = [
   ["autocad.ts", "autocad"],
   ["sketchup.ts", "sketchup"],
   ["max.ts", "max"],
+  ["sap2000.ts", "sap2000"],
+  ["etabs.ts", "etabs"],
+  ["safe.ts", "safe"],
+  ["robot.ts", "robot"],
 ];
 
 const catalog = [];
