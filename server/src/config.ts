@@ -8,7 +8,14 @@ export type EngineId =
   | "sap2000"
   | "etabs"
   | "safe"
-  | "robot";
+  | "robot"
+  | "etap"
+  | "epanet"
+  | "iesve"
+  | "archicad"
+  | "vectorworks"
+  | "agi32"
+  | "hammer";
 
 export interface EngineConfig {
   id: EngineId;
@@ -90,6 +97,62 @@ export const ENGINES: Record<EngineId, EngineConfig> = {
     // plugins/Robot/BimAzim.RobotBridge — separate project (RobotOM, not CSI's OAPI), same
     // out-of-process HTTP contract.
     baseUrl: `http://127.0.0.1:${portFromEnv("BIMAZIM_ROBOT_PORT", 8100)}`,
+    inProcess: false,
+  },
+  etap: {
+    id: "etap",
+    label: "ETAP",
+    // plugins/ETAP/BimAzim.EtapBridge — late-bound COM, same shape as CSI/Robot but with real
+    // uncertainty about ETAP's automation surface itself (see EtapConnection.cs).
+    baseUrl: `http://127.0.0.1:${portFromEnv("BIMAZIM_ETAP_PORT", 8102)}`,
+    inProcess: false,
+  },
+  epanet: {
+    id: "epanet",
+    label: "EPANET",
+    // plugins/EPANET/bimazim_epanet_bridge.py — Python ctypes wrapper over the open-source
+    // EPANET Toolkit DLL, same out-of-process HTTP contract as the .NET bridges.
+    baseUrl: `http://127.0.0.1:${portFromEnv("BIMAZIM_EPANET_PORT", 8101)}`,
+    inProcess: false,
+  },
+  iesve: {
+    id: "iesve",
+    label: "IES Virtual Environment",
+    // plugins/IESVE/bimazim_iesve.py — runs inside IES VE's own embedded Python console (no idle
+    // callback available, so it's a blocking loop you start manually), same TCP JSON-RPC wire
+    // protocol as Revit/Navisworks/AutoCAD/SketchUp/3ds Max.
+    baseUrl: `tcp://127.0.0.1:${portFromEnv("BIMAZIM_IESVE_PORT", 8103)}`,
+    inProcess: true,
+  },
+  archicad: {
+    id: "archicad",
+    label: "Graphisoft ArchiCAD",
+    // ArchiCAD hosts its own JSON command interface directly — see
+    // server/src/bridge/archicad-client.ts. Default port per Graphisoft's published JSON API.
+    baseUrl: `http://127.0.0.1:${portFromEnv("BIMAZIM_ARCHICAD_PORT", 19723)}`,
+    inProcess: false,
+  },
+  vectorworks: {
+    id: "vectorworks",
+    label: "Vectorworks",
+    // plugins/Vectorworks/bimazim_vectorworks.py — same in-process Python/TCP pattern as IES VE,
+    // same caveat: low confidence in the exact `vs` module API surface, see that file's header.
+    baseUrl: `tcp://127.0.0.1:${portFromEnv("BIMAZIM_VECTORWORKS_PORT", 8104)}`,
+    inProcess: true,
+  },
+  agi32: {
+    id: "agi32",
+    label: "AGi32",
+    // plugins/AGi32/BimAzim.Agi32Bridge — late-bound COM, same low-confidence class as ETAP.
+    baseUrl: `http://127.0.0.1:${portFromEnv("BIMAZIM_AGI32_PORT", 8105)}`,
+    inProcess: false,
+  },
+  hammer: {
+    id: "hammer",
+    label: "Bentley HAMMER",
+    // plugins/BentleyHammer/BimAzim.HammerBridge — deliberately a documented skeleton, not a
+    // working integration; every tool call returns a clear "needs the real OpenFlows SDK" error.
+    baseUrl: `http://127.0.0.1:${portFromEnv("BIMAZIM_HAMMER_PORT", 8106)}`,
     inProcess: false,
   },
 };

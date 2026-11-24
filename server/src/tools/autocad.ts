@@ -172,4 +172,30 @@ export const autocadTools = [
     inputShape: emptyInput(),
     bridgeToolName: "recap_list_point_clouds",
   }),
+
+  defineTool({
+    name: "autocad_electrical_get_component_tags",
+    description:
+      "List electrical component blocks (panels, relays, terminals, etc.) and their attribute values " +
+      "(TAG1/TAG2, DESC1-3, CAT/MFG/RATING1) by reading block attributes directly — AutoCAD Electrical's " +
+      "own automation API (WD_API) isn't used here since it requires a real AutoCAD Electrical install " +
+      "to even reference; this works against the plain BlockReference/attribute data AutoCAD Electrical " +
+      "actually stores underneath, using Autodesk's stock symbol library attribute tag names.",
+    inputShape: {
+      layer: z.string().optional().describe("Restrict to blocks on this layer; omit to scan the whole drawing."),
+    },
+    bridgeToolName: "autocad_electrical_get_component_tags",
+  }),
+
+  defineTool({
+    name: "autocad_electrical_find_wire_numbers",
+    description:
+      "Find wire-number text/mtext entities on a given layer (defaults to \"WIRE_NO\", Autodesk's stock " +
+      "convention) — a generic text scan rather than AutoCAD Electrical's own wire-numbering engine, " +
+      "since that engine lives in WD_API which isn't available without a real AutoCAD Electrical install.",
+    inputShape: {
+      layer: z.string().optional().describe('Layer to scan; defaults to "WIRE_NO".'),
+    },
+    bridgeToolName: "autocad_electrical_find_wire_numbers",
+  }),
 ] as const;

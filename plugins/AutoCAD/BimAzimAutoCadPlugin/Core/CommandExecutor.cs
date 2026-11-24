@@ -66,6 +66,8 @@ namespace BimAzimAutoCadPlugin.Core
                 case "autocad_send_command": return SendCommand(doc, p);
                 case "autocad_export_dwg": return ExportDwg(doc, p);
                 case "recap_list_point_clouds": return RecapListPointClouds(db);
+                case "autocad_electrical_get_component_tags": return ElectricalGetComponentTags(db, p);
+                case "autocad_electrical_find_wire_numbers": return ElectricalFindWireNumbers(db, p);
                 default:
                     throw new InvalidOperationException($"Unknown command: {method}");
             }
@@ -337,6 +339,91 @@ namespace BimAzimAutoCadPlugin.Core
                 tr.Commit();
             }
             return new JObject { ["blocks"] = blocks };
+        }
+
+        // ── AutoCAD Electrical ────────────────────────────────────────────────
+        // AutoCAD Electrical's own automation API (Autodesk.ElectricalWD / WD_API) is a separate
+        // assembly set that only ships inside a real AutoCAD Electrical install — like the Tekla
+        // bridge, referencing it would mean this project can't compile without that install, so
+        // this does NOT use it. Instead, these two tools work the way AutoCAD Electrical's own
+        // symbol library actually stores data under the hood: components are ordinary
+        // BlockReferences with ATTDEF-driven attributes, using conventional tag names from
+        // Autodesk's stock Electrical libraries. // VERIFY: these attribute tag names (TAG1,
+        // DESC1-3, CAT, MFG, RATING1) match Autodesk's standard JIC/IEC/IEEE symbol libraries as
+        // documented, but a project using fully custom symbols/attribute names won't match.
+        private static readonly string[] ComponentTagAttributes = { "TAG1", "TAG2" };
+        private static readonly string[] ComponentDescAttributes = { "DESC1", "DESC2", "DESC3" };
+        private static readonly string[] ComponentCatalogAttributes = { "CAT", "MFG", "RATING1" };
+
+        private static JToken ElectricalGetComponentTags(Database db, JObject p)
+        {
+            var layerFilter = p["layer"]?.ToString();
+            var results = new JArray();
+
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                var blockTable = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var modelSpace = (BlockTableRecord)tr.GetObject(blockTable[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+
+                foreach (ObjectId id in modelSpace)
+                {
+                    if (!(tr.GetObject(id, OpenMode.ForRead) is BlockReference blockRef)) continue;
+                    if (layerFilter != null && !string.Equals(blockRef.Layer, layerFilter, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (blockRef.AttributeCollection.Count == 0) continue;
+
+                    var attrs = new JObject();
+                    foreach (ObjectId attId in blockRef.AttributeCollection)
+                    {
+                        if (!(tr.GetObject(attId, OpenMode.ForRead) is AttributeReference attRef)) continue;
+                        attrs[attRef.Tag] = attRef.TextString;
+                    }
+
+                    var relevant = ComponentTagAttributes.Concat(ComponentDescAttributes).Concat(ComponentCatalogAttributes);
+                    if (!relevant.Any(tag => attrs.ContainsKey(tag))) continue; // skip blocks with no electrical-looking attributes
+
+                    results.Add(new JObject
+                    {
+                        ["handle"] = blockRef.Handle.ToString(),
+                        ["blockName"] = ((BlockTableRecord)tr.GetObject(blockRef.DynamicBlockTableRecord, OpenMode.ForRead)).Name,
+                        ["layer"] = blockRef.Layer,
+                        ["attributes"] = attrs,
+                    });
+                }
+                tr.Commit();
+            }
+            return new JObject { ["components"] = results };
+        }
+
+        private static JToken ElectricalFindWireNumbers(Database db, JObject p)
+        {
+            // VERIFY: wire numbers in AutoCAD Electrical drawings are typically plain MText/Text
+            // entities placed on a dedicated layer (commonly named "WIRE_NO" or similar in
+            // Autodesk's stock templates) rather than a distinct entity type — this scans text on
+            // the given layer (or every layer if omitted) rather than relying on a true wire-number
+            // object type, since WD_API's own wire-numbering engine isn't available here.
+            var layerFilter = p["layer"]?.ToString() ?? "WIRE_NO";
+            var results = new JArray();
+
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                var blockTable = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var modelSpace = (BlockTableRecord)tr.GetObject(blockTable[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+
+                foreach (ObjectId id in modelSpace)
+                {
+                    var obj = tr.GetObject(id, OpenMode.ForRead);
+                    string text = null;
+                    string layer = null;
+                    if (obj is DBText dbText) { text = dbText.TextString; layer = dbText.Layer; }
+                    else if (obj is MText mtext) { text = mtext.Contents; layer = mtext.Layer; }
+                    if (text == null) continue;
+                    if (!string.Equals(layer, layerFilter, StringComparison.OrdinalIgnoreCase)) continue;
+
+                    results.Add(new JObject { ["handle"] = obj.Handle.ToString(), ["layer"] = layer, ["text"] = text });
+                }
+                tr.Commit();
+            }
+            return new JObject { ["wireNumbers"] = results };
         }
 
         private static JObject AddEntity(Database db, Entity entity)

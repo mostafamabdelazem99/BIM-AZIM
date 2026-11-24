@@ -1,6 +1,6 @@
 # BIM-AZIM Architecture
 
-## Eleven engines, three transport models, four languages
+## Eighteen engines, three transport models, five languages
 
 Revit, Navisworks Manage, and AutoCAD only expose their object models to code running **inside
 their own process** (an `IExternalApplication`/`IExtensionApplication` add-in, or an
@@ -56,6 +56,21 @@ a completely different COM object model (**RobotOM**: `RobotApplication`/`Projec
 late-bound-COM approach and build-without-install tradeoff as the CSI bridge, in its own project
 (`plugins/Robot/BimAzim.RobotBridge`).
 
+**The MEP discipline engines each use whatever extensibility that program actually offers** —
+architecture, HVAC, electrical/low-current, and plumbing software don't share one API family the
+way CSI's three products do, so each got the lightest-weight approach its own vendor supports:
+- **ArchiCAD** hosts its own built-in JSON command interface directly (no compiled add-on, no
+  separate bridge process — `server/src/bridge/archicad-client.ts` talks to it straight).
+- **IES VE** and **Vectorworks** both ship an embedded Python console (`iesve`/`vs` modules) but
+  neither documents a main-thread idle-callback the way 3ds Max's `pymxs` does, so both run as a
+  single blocking script you start manually rather than an always-on background service.
+- **ETAP** and **AGi32** are COM-automatable, same late-bound pattern as CSI/Robot, but with
+  genuinely lower confidence in the exact object model — see the honesty note below.
+- **EPANET** is fully open-source with a stable, documented C API — the most solid bridge in this
+  whole batch, driven via a small Python `ctypes` wrapper (no pip packages needed).
+- **Bentley HAMMER** ships as a documented skeleton rather than a real integration — see "What's
+  real vs. flagged" below.
+
 **ReCap has no standalone plugin surface at all.** Its SDK (`AcDbPointCloudEx`, `RCProject`, …) is
 designed to be called *from inside another host app's plugin* — AutoCAD, Revit, Civil 3D — not
 hosted by ReCap itself; ReCap ships no extension/scripting mechanism of its own to attach a plugin
@@ -80,6 +95,13 @@ to build against here — see the `// VERIFY:` comment in
 | ETABS | n/a | 8098 |
 | SAFE | n/a | 8099 |
 | Robot Structural Analysis | n/a | 8100 |
+| EPANET | n/a | 8101 |
+| ETAP | n/a | 8102 |
+| IES VE | n/a | 8103 |
+| Vectorworks | n/a | 8104 |
+| AGi32 | n/a | 8105 |
+| Bentley HAMMER | n/a | 8106 |
+| ArchiCAD | n/a | 19723 (ArchiCAD's own default, not ours) |
 | Unreal bridge plugin | 30011 | **30012** |
 
 ## Layers
@@ -90,7 +112,7 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 410 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 438 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
 `recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), SAP2000 (`sap2000_*`), ETABS (`etabs_*`),
 SAFE (`safe_*`), Robot Structural Analysis (`robot_*`), and Microsoft Office (`office_*`) — unlike
@@ -133,13 +155,20 @@ operations, the C++ bridge for the rest).
 | Navisworks | 65 (across `navisworks.ts`, `navis-ai.ts`, `navis-dashboard.ts`) | Plugin builds clean (0 errors, NavisYear 2020/2024/2027 verified). 7 dashboard tools reach a plugin feature that's stubbed — see below |
 | Tekla | 14 | Bridge code written against the Open API from documentation alone — **unverified on real hardware**, every uncertain call flagged `// VERIFY:` |
 | Unreal | 62 (separate server) | Node server verified (71/71 tests pass); the C++ editor plugin is **unverified** — no local Unreal Engine available |
-| AutoCAD | 21 (`autocad.ts`, incl. 1 `recap_*` tool) | Plugin builds clean against the real `AutoCAD.NET` package (0 errors) — but **unverified against a live AutoCAD session**, no local install available |
+| AutoCAD | 23 (`autocad.ts`, incl. 1 `recap_*` tool and 2 `autocad_electrical_*` tools) | Plugin builds clean against the real `AutoCAD.NET` package (0 errors) — but **unverified against a live AutoCAD session**, no local install available. The electrical tools read plain BlockReference/attribute data using Autodesk's stock Electrical symbol-library tag names (TAG1/2, DESC1-3, CAT/MFG/RATING1) rather than the proprietary WD_API, which needs a real AutoCAD Electrical install just to reference |
 | SketchUp | 16 (`sketchup.ts`) | Real Ruby against the documented SketchUp API — **unverified**, no Ruby interpreter or SketchUp install available in this environment to run it against |
 | 3ds Max | 19 (`max.ts`) | Real Python against the documented `pymxs` API, byte-compiles clean (`python -m py_compile`) — **unverified**, no 3ds Max install available to run it against |
 | SAP2000 | 16 (`sap2000.ts`) | Bridge code written against CSI's OAPI from documentation alone, builds clean (0 errors, late-bound COM — no SAP2000 install needed to build) — **unverified on real hardware**, the exact ProgIDs and the `ref`-array-out-param `Results.*` calls are flagged `// VERIFY:` |
 | ETABS | 16 (`etabs.ts`) | Same `BimAzim.CsiBridge` as SAP2000 (identical OAPI), run with `BIMAZIM_CSI_PRODUCT=etabs` — same verification status |
 | SAFE | 16 (`safe.ts`) | Same `BimAzim.CsiBridge` as SAP2000 (identical OAPI), run with `BIMAZIM_CSI_PRODUCT=safe` — same verification status |
 | Robot | 13 (`robot.ts`) | Bridge code written against RobotOM from documentation alone, builds clean (0 errors, late-bound COM — no Robot install needed to build) — **unverified on real hardware**, flagged `// VERIFY:` |
+| EPANET | 7 (`epanet.ts`) | The most solidly real bridge in the MEP batch — EPANET's C Toolkit is fully open-source and publicly documented, driven via a stdlib-only Python `ctypes` wrapper (no COM/OLE guesswork). Byte-compiles clean and its HTTP server was smoke-tested live in this environment — **not run against a real EPANET project/`.inp` file**, since no Toolkit DLL is installed here |
+| ArchiCAD | 6 (`archicad.ts`) | ArchiCAD's own built-in JSON command interface (no compiled add-on) — commonly documented command names, but **unverified against a live ArchiCAD install** |
+| ETAP | 4 (`etap.ts`) | **Lowest-confidence bridge in BIM-AZIM.** Late-bound COM like CSI/Robot, builds clean (0 errors), but I don't have specific, confident knowledge of ETAP's Automation Interface surface — every ProgID and method name is a plausible guess, not a documented fact. See `plugins/ETAP/README.md` |
+| IES VE | 3 (`iesve.ts`) | Runs inside IES VE's own embedded Python console (no idle-callback hook available, so it's a manually-started blocking script). The `iesve.*` calls are general-knowledge guesses, **unverified** |
+| Vectorworks | 3 (`vectorworks.ts`) | Same shape as IES VE — embedded Python console, blocking script, `vs.*` calls are general-knowledge guesses, **unverified** |
+| AGi32 | 2 (`agi32.ts`) | Late-bound COM, same confidence class as ETAP — builds clean (0 errors), but ProgID/method names are unconfirmed guesses |
+| Bentley HAMMER | 1 (`hammer.ts`) | **Deliberately not a real integration.** Bentley's OpenFlows SDK is required to automate HAMMER and I don't have confident-enough knowledge of its object model to write plausible calls without fabricating an API — so this ships as an honest, reachable HTTP skeleton whose one tool always returns a clear "not implemented" error, rather than invented method calls labeled "unverified." See `plugins/BentleyHammer/README.md` |
 | Office | 4 (`office.ts`) | Not a bridge — generates/reads `.docx`/`.xlsx`/`.pptx` directly via `docx`/`exceljs`/`pptxgenjs`. No Office installation needed. Verified end-to-end (real files generated and inspected) |
 
 **Navisworks dashboard gap**: the 7 `navis_dashboard_*` tools call into a JSON config contract

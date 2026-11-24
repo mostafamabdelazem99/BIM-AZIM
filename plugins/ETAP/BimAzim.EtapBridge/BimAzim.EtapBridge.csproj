@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>BimAzim.EtapBridge</AssemblyName>
+    <RootNamespace>BimAzim.EtapBridge</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <!--
+    No ETAP reference needed to build — late-bound COM (`dynamic` + ProgID lookup at runtime, see
+    EtapConnection.cs). Unlike the CSI/Robot bridges, this one carries real uncertainty about the
+    automation surface itself, not just the ProgID — see the class-level comment there before
+    trusting this bridge against a live ETAP install.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+</Project>

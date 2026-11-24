@@ -21,6 +21,14 @@ import { sap2000Tools } from "./tools/sap2000.js";
 import { etabsTools } from "./tools/etabs.js";
 import { safeTools } from "./tools/safe.js";
 import { robotTools } from "./tools/robot.js";
+import { etapTools } from "./tools/etap.js";
+import { epanetTools } from "./tools/epanet.js";
+import { iesveTools } from "./tools/iesve.js";
+import { archicadTools } from "./tools/archicad.js";
+import { ArchicadClient } from "./bridge/archicad-client.js";
+import { vectorworksTools } from "./tools/vectorworks.js";
+import { agi32Tools } from "./tools/agi32.js";
+import { hammerTools } from "./tools/hammer.js";
 
 const server = new McpServer({
   name: "bim-azim-server",
@@ -40,6 +48,13 @@ const sap2000Client = new EngineClient(ENGINES.sap2000);
 const etabsClient = new EngineClient(ENGINES.etabs);
 const safeClient = new EngineClient(ENGINES.safe);
 const robotClient = new EngineClient(ENGINES.robot);
+const etapClient = new EngineClient(ENGINES.etap);
+const epanetClient = new EngineClient(ENGINES.epanet);
+const iesveClient = new TcpEngineClient(ENGINES.iesve, "service-iesve.json", 8103);
+const archicadClient = new ArchicadClient(ENGINES.archicad);
+const vectorworksClient = new TcpEngineClient(ENGINES.vectorworks, "service-vectorworks.json", 8104);
+const agi32Client = new EngineClient(ENGINES.agi32);
+const hammerClient = new EngineClient(ENGINES.hammer);
 
 function registerAll(client: ToolBridge, tools: readonly ToolDefinition[]) {
   for (const tool of tools) {
@@ -62,14 +77,21 @@ registerAll(sap2000Client, sap2000Tools);
 registerAll(etabsClient, etabsTools);
 registerAll(safeClient, safeTools);
 registerAll(robotClient, robotTools);
+registerAll(etapClient, etapTools);
+registerAll(epanetClient, epanetTools);
+registerAll(iesveClient, iesveTools);
+registerAll(archicadClient, archicadTools);
+registerAll(vectorworksClient, vectorworksTools);
+registerAll(agi32Client, agi32Tools);
+registerAll(hammerClient, hammerTools);
 registerOfficeTools(server);
 
 server.tool(
   "bimazim_engine_status",
-  "Check which of the BIM-AZIM engine bridges (Revit, Navisworks Manage, Tekla Structures, AutoCAD, SketchUp, 3ds Max, SAP2000, ETABS, SAFE, Robot Structural Analysis) are currently reachable.",
+  "Check which of the BIM-AZIM engine bridges (Revit, Navisworks Manage, Tekla Structures, AutoCAD, SketchUp, 3ds Max, SAP2000, ETABS, SAFE, Robot Structural Analysis, ETAP, EPANET, IES VE, ArchiCAD, Vectorworks, AGi32, Bentley HAMMER) are currently reachable.",
   {},
   async () => {
-    const [revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot] = await Promise.all([
+    const [revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot, etap, epanet, iesve, archicad, vectorworks, agi32, hammer] = await Promise.all([
       revitClient.health(),
       navisClient.health(),
       teklaClient.health(),
@@ -80,12 +102,23 @@ server.tool(
       etabsClient.health(),
       safeClient.health(),
       robotClient.health(),
+      etapClient.health(),
+      epanetClient.health(),
+      iesveClient.health(),
+      archicadClient.health(),
+      vectorworksClient.health(),
+      agi32Client.health(),
+      hammerClient.health(),
     ]);
     return {
       content: [
         {
           type: "text" as const,
-          text: JSON.stringify({ revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot }, null, 2),
+          text: JSON.stringify(
+            { revit, navisworks, tekla, autocad, sketchup, max, sap2000, etabs, safe, robot, etap, epanet, iesve, archicad, vectorworks, agi32, hammer },
+            null,
+            2,
+          ),
         },
       ],
     };

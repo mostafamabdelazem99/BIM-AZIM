@@ -299,6 +299,46 @@ function Build-RobotBridge {
     return $true
 }
 
+function Build-SimpleComBridge($label, $projRelativePath, $exeRelativePath, $readmeRelativePath) {
+    # Shared by the ETAP and AGi32 bridges below - both are late-bound COM like CSI/Robot (no
+    # product install needed to build), but with lower confidence in the exact automation surface
+    # (see each plugin's README). No detection step: there's nothing reliable to check for these
+    # two products' install paths, and building doesn't need them anyway.
+    $dotnetExe = Get-DotnetPath
+    if (-not $dotnetExe) {
+        Write-Warn2 ".NET SDK not found - skipping the $label bridge build. Install the .NET 8 SDK (https://dotnet.microsoft.com/download) and re-run this installer."
+        return $false
+    }
+
+    Write-Step "Building the $label bridge"
+    $proj = Join-Path $AppDir $projRelativePath
+    $buildOutput = & $dotnetExe build $proj -c Release 2>&1
+    $builtExe = Join-Path $AppDir $exeRelativePath
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $builtExe)) {
+        Write-Warn2 "$label bridge build did not produce an .exe - see $readmeRelativePath"
+        Write-Host "      Last lines of dotnet build output:" -ForegroundColor DarkGray
+        $buildOutput | Select-Object -Last 15 | ForEach-Object { Write-Host "      $_" -ForegroundColor DarkGray }
+        return $false
+    }
+    Write-Ok "$label bridge built: $builtExe"
+    return $true
+}
+
+function Build-EtapBridge {
+    Build-SimpleComBridge "ETAP" "plugins\ETAP\BimAzim.EtapBridge\BimAzim.EtapBridge.csproj" "plugins\ETAP\BimAzim.EtapBridge\bin\Release\net48\BimAzim.EtapBridge.exe" "plugins/ETAP/README.md"
+}
+
+function Build-Agi32Bridge {
+    Build-SimpleComBridge "AGi32" "plugins\AGi32\BimAzim.Agi32Bridge\BimAzim.Agi32Bridge.csproj" "plugins\AGi32\BimAzim.Agi32Bridge\bin\Release\net48\BimAzim.Agi32Bridge.exe" "plugins/AGi32/README.md"
+}
+
+function Build-HammerBridge {
+    # Deliberately a skeleton, not a working bridge - see plugins/BentleyHammer/README.md. Still
+    # built so the server/process exists and reports an honest "not implemented" error rather than
+    # being entirely absent.
+    Build-SimpleComBridge "Bentley HAMMER (skeleton)" "plugins\BentleyHammer\BimAzim.HammerBridge\BimAzim.HammerBridge.csproj" "plugins\BentleyHammer\BimAzim.HammerBridge\bin\Release\net48\BimAzim.HammerBridge.exe" "plugins/BentleyHammer/README.md"
+}
+
 $RevitTfmByYear = @{
     2020 = 'net47'; 2021 = 'net48'; 2022 = 'net48'; 2023 = 'net48'; 2024 = 'net48'
     2025 = 'net8.0-windows'; 2026 = 'net8.0-windows'; 2027 = 'net10.0-windows'
@@ -536,6 +576,9 @@ $navisYears = Build-NavisworksPlugin
 $teklaReady = Build-TeklaBridge
 $csiReady = Build-CsiBridge
 $robotReady = Build-RobotBridge
+$etapReady = Build-EtapBridge
+$agi32Ready = Build-Agi32Bridge
+$hammerReady = Build-HammerBridge
 $autocadReady = Build-AutoCadPlugin
 $sketchupVersions = Deploy-SketchUpPlugin
 $maxYears = Deploy-MaxPlugin
@@ -551,6 +594,11 @@ Write-Host " Navisworks plugin:      $(if ($navisYears.Count -gt 0) { "installed
 Write-Host " Tekla bridge:           $(if ($teklaReady) { 'built - see plugins/Tekla/README.md to start it' } else { 'not built (see message above)' })"
 Write-Host " CSI bridge:             $(if ($csiReady) { 'built - see plugins/CSI/README.md to start it (one process per SAP2000/ETABS/SAFE)' } else { 'not built (see message above)' })"
 Write-Host " Robot bridge:           $(if ($robotReady) { 'built - see plugins/Robot/README.md to start it' } else { 'not built (see message above)' })"
+Write-Host " ETAP bridge:            $(if ($etapReady) { 'built (lowest-confidence bridge - see plugins/ETAP/README.md)' } else { 'not built (see message above)' })"
+Write-Host " AGi32 bridge:           $(if ($agi32Ready) { 'built (unverified - see plugins/AGi32/README.md)' } else { 'not built (see message above)' })"
+Write-Host " Bentley HAMMER bridge:  $(if ($hammerReady) { 'built - but a documented skeleton only, see plugins/BentleyHammer/README.md' } else { 'not built (see message above)' })"
+Write-Host " EPANET bridge:          Python script, no build step - run plugins/EPANET/bimazim_epanet_bridge.py yourself (see its README)"
+Write-Host " ArchiCAD / IES VE / Vectorworks: no BIM-AZIM build step - ArchiCAD needs its JSON command interface enabled; IES VE/Vectorworks need their bundled script run from each program's own console (see their READMEs)"
 Write-Host " Unreal server:          $(if ($unrealReady) { 'dependencies installed - the C++ plugin itself is unverified, see plugins/Unreal/README.md' } else { 'not ready (see message above) - the BIM-AZIM-Unreal client entry will not work yet' })"
 Write-Host " AutoCAD plugin:         $(if ($autocadReady) { 'installed - see plugins/AutoCAD/README.md' } else { 'not installed (no AutoCAD detected or build failed - see messages above)' })"
 Write-Host " SketchUp plugin:        $(if ($sketchupVersions.Count -gt 0) { "installed for $($sketchupVersions -join ', ')" } else { 'not installed (no SketchUp detected - see messages above)' })"

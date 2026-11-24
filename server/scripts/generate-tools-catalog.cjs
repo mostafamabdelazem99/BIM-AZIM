@@ -75,6 +75,13 @@ const DEFINE_TOOL_FILES = [
   ["etabs.ts", "etabs"],
   ["safe.ts", "safe"],
   ["robot.ts", "robot"],
+  ["etap.ts", "etap"],
+  ["epanet.ts", "epanet"],
+  ["iesve.ts", "iesve"],
+  ["archicad.ts", "archicad"],
+  ["vectorworks.ts", "vectorworks"],
+  ["agi32.ts", "agi32"],
+  ["hammer.ts", "hammer"],
 ];
 
 const catalog = [];
