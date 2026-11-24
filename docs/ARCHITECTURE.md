@@ -241,19 +241,16 @@ node server/scripts/generate-tools-catalog.cjs
 Re-run it after adding, renaming, or re-describing any tool — the website has no other source of
 truth for this list, so a stale copy would silently drift from what the tools actually do.
 
-## AR / VR
+## 3D preview / AR / VR
 
-Two real, independently-working pieces, deliberately not a unified "AR/VR engine":
-
-- **Website** (`website/#arvr`): a `<model-viewer>` element (Google's web component) for handheld
-  AR (WebXR on Android, Scene Viewer) and a small standalone Three.js scene with
-  `renderer.xr.enabled = true` for headset VR — `<model-viewer>` itself has no immersive-vr mode,
-  so VR needed its own minimal scene (`website/arvr.js`) loading the same sample `.glb`. Both
-  pieces were verified live in a browser: the sample model (hand-built — see below) renders
-  correctly, and the VR button correctly detects there's no headset in this environment and shows
-  a clear message rather than failing silently.
-- **Tool side**: only two engines have a *real* AR/VR-relevant capability in their public API —
-  faking the rest would mean inventing exporters that don't exist:
+- **Website**: a `<model-viewer>` element (Google's web component) sits in the hero
+  (`#hero-3d-model`) as a live, auto-rotating 3D preview — drag to orbit, no app install. There is
+  no dedicated AR/VR section or Enter-VR button on the website anymore (removed on request); the
+  standalone Three.js headset-VR scene that used to back that button (`website/arvr.js`) was
+  removed along with it. `<model-viewer>`'s own AR mode (handheld AR via WebXR/Scene Viewer) was
+  also part of that removed section, not the hero preview, which only orbits.
+- **Tool side** still has real AR/VR-relevant capability in two engines' public APIs — faking the
+  rest would mean inventing exporters that don't exist:
   - **Unreal Engine** has genuine native VR: `play_in_vr` starts Play-in-Editor with
     `vr.bEnableStereo 1` set, so a connected headset drops straight into the live scene. The exact
     Python property for the editor's own "VR Preview" menu entry isn't documented, so the tool
@@ -261,8 +258,8 @@ Two real, independently-working pieces, deliberately not a unified "AR/VR engine
     `VERIFY:` in `unreal/server/src/index.js`.
   - **3ds Max** has a real built-in glTF exporter (since 2022). The existing `max_export_scene`
     tool already supports it with no code change — `rt.exportFile` picks the exporter from the
-    path's extension — so a `.glb` written by that tool drops straight into the website's viewer
-    or any WebXR/AR app.
+    path's extension — so a `.glb` written by that tool drops straight into a `<model-viewer>`
+    like the one in the website's hero, or any other WebXR/AR app.
   - **Revit, Navisworks, AutoCAD, SketchUp** have no glTF/USDZ exporter in their public APIs.
     Their existing export tools (FBX/OBJ/DWG/etc.) still work; getting from there to AR/VR needs an
     external conversion step (e.g. Blender) that isn't automated here.
