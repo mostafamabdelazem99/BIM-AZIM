@@ -12,8 +12,9 @@ export interface ToolBridge {
 }
 
 /**
- * Talks to one engine's local bridge (Revit/Navisworks in-process add-in, or the
- * out-of-process Tekla bridge service). Every bridge exposes the same contract:
+ * Talks to one engine's local bridge (an in-process add-in, e.g. Revit/Navisworks, or one of the
+ * out-of-process bridge services, e.g. Tekla/SAP2000/ETABS/SAFE/Robot). Every bridge exposes the
+ * same contract:
  *   GET  /health             -> { ok: true, data: { connected, version, modelName } }
  *   POST /tools/:name        -> { ok, data?, error? }
  */
@@ -50,7 +51,7 @@ export class EngineClient {
       const reason = err instanceof Error ? err.message : String(err);
       const hint = this.engine.inProcess
         ? `is ${this.engine.label} running with the BIM-AZIM add-in loaded?`
-        : `is the BIM-AZIM Tekla bridge service running alongside ${this.engine.label}?`;
+        : `is the BIM-AZIM bridge service for ${this.engine.label} running, with ${this.engine.label} itself open?`;
       return { ok: false, error: `Could not reach the ${this.engine.label} bridge at ${this.engine.baseUrl} (${hint}). Detail: ${reason}` };
     } finally {
       clearTimeout(timeout);
