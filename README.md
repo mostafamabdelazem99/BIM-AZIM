@@ -57,7 +57,7 @@ your machine. See [`install.ps1`](install.ps1) for exactly what it does and does
 
 | Path | What it is |
 |---|---|
-| [`website/`](website/index.html) | Public landing page — animated overview, interactive chat simulation, and a real AR/VR model viewer |
+| [`website/`](website/index.html) | Public landing page — animated overview, interactive chat simulation, and a live rotating 3D model preview |
 | [`server/`](server/README.md) | TypeScript MCP server — 476 tool definitions across every engine below plus Office, including 2 cross-engine bridge tools (Revit ↔ structural analysis) |
 | [`unreal/server/`](unreal/README.md) | Separate standalone MCP server for the Unreal Engine bridge |
 | [`plugins/Revit/`](plugins/Revit/README.md) | Real Revit add-in (ported from BIM-Bot), builds clean 2020-2027 |

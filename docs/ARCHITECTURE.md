@@ -219,7 +219,7 @@ Both of these have non-breaking fixes available *only* via a major-version bump 
 dependency, which would itself be a breaking change — so both are documented instead of patched:
 
 - **`zod@<4.6.6`** (high, memory exhaustion on oversized constrained collections) — fixing it means
-  zod v3→v4 across all 293 tool schemas. Deferred.
+  zod v3→v4 across all 538 tool schemas. Deferred.
 - **`image-size@<2.0.3`** (high, DoS via malformed JXL/HEIF/ICNS parsing), pulled in transitively by
   `pptxgenjs` — even `pptxgenjs`'s own latest release still pins `image-size@^1.2.1`, so there's no
   fix available without `pptxgenjs` itself updating. `office_create_powerpoint` never parses image
