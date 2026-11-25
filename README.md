@@ -5,10 +5,10 @@
 AI-powered automation for **Autodesk Revit**, **Navisworks Manage**, **Tekla Structures**,
 **Unreal Engine**, **AutoCAD**, **SketchUp**, **3ds Max**, **SAP2000**, **ETABS**, **SAFE**,
 **Robot Structural Analysis**, **ETAP**, **EPANET**, **IES VE**, **ArchiCAD**, **Vectorworks**,
-**AGi32**, **Bentley HAMMER**, **Autodesk Construction Cloud**, **ReCap** (via AutoCAD), and
-**Microsoft Office** (Word/Excel/PowerPoint) — 546 MCP tools spanning architecture, structural,
-HVAC, plumbing, electrical, low-current, and BIM coordination, driven from Claude, ChatGPT,
-Gemini, Cursor, or any MCP-compatible client.
+**AGi32**, **Bentley HAMMER**, **Autodesk Construction Cloud**, **Trimble Connect**, **Procore**,
+**Speckle**, **ReCap** (via AutoCAD), and **Microsoft Office** (Word/Excel/PowerPoint) — 562 MCP
+tools spanning architecture, structural, HVAC, plumbing, electrical, low-current, and BIM
+coordination, driven from Claude, ChatGPT, Gemini, Cursor, or any MCP-compatible client.
 
 Revit and Navisworks support is ported and rebranded from the open-source
 [BIM-Bot](https://github.com/HassanElmathary/BIM-Bot) (MIT licensed) — real, building add-ins, not
@@ -58,7 +58,7 @@ your machine. See [`install.ps1`](install.ps1) for exactly what it does and does
 | Path | What it is |
 |---|---|
 | [`website/`](website/index.html) | Public landing page — animated overview, interactive chat simulation, and a live rotating 3D model preview |
-| [`server/`](server/README.md) | TypeScript MCP server — 484 tool definitions across every engine below plus Office, including 2 cross-engine bridge tools (Revit ↔ structural analysis) |
+| [`server/`](server/README.md) | TypeScript MCP server — 500 tool definitions across every engine below plus Office, including 2 cross-engine bridge tools (Revit ↔ structural analysis) |
 | [`unreal/server/`](unreal/README.md) | Separate standalone MCP server for the Unreal Engine bridge |
 | [`plugins/Revit/`](plugins/Revit/README.md) | Real Revit add-in (ported from BIM-Bot), builds clean 2020-2027 |
 | [`plugins/Navisworks/`](plugins/Navisworks/README.md) | Real Navisworks Manage add-in (ported from BIM-Bot), builds clean 2020-2027 |
@@ -77,7 +77,11 @@ your machine. See [`install.ps1`](install.ps1) for exactly what it does and does
 | [`plugins/AGi32/`](plugins/AGi32/README.md) | .NET late-bound COM bridge (lighting/low-current) — unverified, same confidence class as ETAP |
 | [`plugins/BentleyHammer/`](plugins/BentleyHammer/README.md) | Documented skeleton only (plumbing) — needs the real Bentley OpenFlows SDK to become a real integration |
 | [`plugins/ACC/`](plugins/ACC/README.md) | No local bridge — talks straight to Autodesk Construction Cloud/BIM 360's public REST API (BIM coordination: issues, documents, projects) |
+| [`plugins/TrimbleConnect/`](plugins/TrimbleConnect/README.md) | No local bridge — Trimble Connect's public REST API (ToDos, folders) |
+| [`plugins/Procore/`](plugins/Procore/README.md) | No local bridge — Procore's public REST API (RFIs, punch items) |
+| [`plugins/Speckle/`](plugins/Speckle/README.md) | No local bridge — a Speckle server's public GraphQL API (stream/commit browsing; no object send/receive yet) |
 | [`install.ps1`](install.ps1) | One-command installer: detects, builds, deploys, and registers everything above |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Runs the TS build, smoke test, mock-bridge integration test, every buildable .NET bridge, and all Python byte-compiles on every push/PR |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Full architecture write-up, including why each engine is wired differently and why ReCap has no plugin of its own |
 | [`docs/TEKLA_INTEGRATION.md`](docs/TEKLA_INTEGRATION.md) | Tool-by-tool reference for the Tekla bridge |
 | [`docs/LICENSING.md`](docs/LICENSING.md) | How "Request a License" and the "BIM-AZIM Access" status dialog work (Revit/Navisworks/AutoCAD/SketchUp/3ds Max) |
@@ -88,13 +92,18 @@ Real, verified, building code — not a scaffold. Revit (2024/2026 bands), Navis
 (2020/2024/2027), and AutoCAD (2026) plugins build with 0 errors; the CSI bridge
 (SAP2000/ETABS/SAFE), the Robot bridge, the ETAP bridge, and the AGi32 bridge all build with 0
 errors via late-bound COM, with none of those products installed in this environment; the EPANET
-bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 484
-tools registered under unique names (plus Unreal's own separate ~62-tool server — 546 total across
+bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 500
+tools registered under unique names (plus Unreal's own separate ~62-tool server — 562 total across
 both, all shown on the website's live Tool Catalog). Every tool was also call-tested live against a
 running server (no real engine attached) to confirm clean, graceful error handling rather than
 crashes. The four `office_*` tools generate real `.docx`/`.xlsx`/`.pptx` files directly (no
 Microsoft Office installation required) and were verified end-to-end against the actual
-`docx`/`exceljs`/`pptxgenjs` libraries. Gaps are flagged honestly rather than hidden:
+`docx`/`exceljs`/`pptxgenjs` libraries. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) now
+runs all of the above automatically on every push/PR, including a real request/response round trip
+through the actual TCP JSON-RPC and HTTP wire protocols against mock Revit/Tekla bridges
+(`server/scripts/integration-test.cjs`) — the first genuine end-to-end check in the project, not
+just "does it compile" or "does it fail gracefully with nothing listening." Gaps are flagged
+honestly rather than hidden:
 
 - **Tekla bridge, Unreal C++ plugin, SketchUp extension, 3ds Max script, CSI bridge, Robot bridge,
   ETAP bridge, AGi32 bridge, EPANET bridge, ArchiCAD integration, IES VE script, and Vectorworks
@@ -119,6 +128,18 @@ Microsoft Office installation required) and were verified end-to-end against the
   after EPANET. It does need a user-supplied `BIMAZIM_ACC_TOKEN` (a real APS access token you
   obtain yourself — this project deliberately doesn't implement an OAuth consent flow for you, see
   `plugins/ACC/README.md`), and only Data Management + Issues are wired up so far, not full ACC.
+- **Trimble Connect, Procore, and Speckle are the same no-local-plugin cloud shape as ACC**, each
+  with its own token env var — see `plugins/TrimbleConnect`, `plugins/Procore`, `plugins/Speckle`.
+  Confidence is lower than ACC's for all three (less certain field/endpoint names); Speckle's is
+  the lowest of any integration in this project (GraphQL schema fields, not COM or REST paths).
+  `trimble_push_model_version` is an honest non-implementation rather than a guess, and Speckle
+  only covers stream/commit browsing, not genuine object send/receive.
+- **Audit logging, `dryRun`, and `bimazim_diagnose`** make the other ~500 tools safer to operate
+  without adding engine coverage: every tool call is appended to a local `audit.log`; the
+  highest-risk writes (cross-engine structural sync, ACC/Procore/Speckle creates) accept
+  `dryRun: true`; `bimazim_diagnose` turns 19+ separate connection errors into one punch list with
+  a concrete next step per unreachable engine. See `docs/ARCHITECTURE.md`'s "Reliability tools"
+  section.
 - **ReCap has no plugin/scripting surface of its own** — "integrating" with it means reading
   point-cloud data through the AutoCAD bridge instead (`recap_list_point_clouds`), since that's the
   only way its SDK is actually meant to be used. See `docs/ARCHITECTURE.md`.

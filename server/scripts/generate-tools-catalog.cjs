@@ -83,6 +83,9 @@ const DEFINE_TOOL_FILES = [
   ["agi32.ts", "agi32"],
   ["hammer.ts", "hammer"],
   ["acc.ts", "acc"],
+  ["trimble.ts", "trimble"],
+  ["procore.ts", "procore"],
+  ["speckle.ts", "speckle"],
 ];
 
 const catalog = [];
@@ -91,6 +94,8 @@ for (const [file, engine] of DEFINE_TOOL_FILES) {
 }
 catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "office.ts"), "office", '"'));
 catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "bridges.ts"), "bridges", '"'));
+catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "qto.ts"), "qto", '"'));
+catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "diagnose.ts"), "diagnose", '"'));
 catalog.push(...extractServerTool(path.join(ROOT, "unreal", "server", "src", "index.js"), "unreal", "'"));
 
 const missingDescription = catalog.filter((t) => !t.description);

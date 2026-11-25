@@ -62,24 +62,28 @@ export class AccClient implements ToolBridge {
         );
       }
 
-      case "create_issue":
+      case "create_issue": {
+        const body = {
+          title: args.title,
+          description: args.description,
+          status: args.status ?? "open",
+          issueSubtypeId: args.issueSubtypeId,
+          dueDate: args.dueDate,
+          assignedTo: args.assignedTo,
+        };
+        if (args.dryRun) {
+          return { ok: true, data: { dryRun: true, wouldPost: body, message: "No issue was created — dryRun was true." } as T };
+        }
         // VERIFY: required body fields (title, issueTypeId or issueSubtypeId, status) per the ACC
         // Issues API v1 reference — an ACC project must already have at least one issue type/
         // subtype configured for this to succeed; omitted here is up to the caller to supply.
-        return this.request<T>(
-          "POST",
-          `/construction/issues/v1/projects/${encodeURIComponent(String(args.projectId))}/issues`,
-          {
-            title: args.title,
-            description: args.description,
-            status: args.status ?? "open",
-            issueSubtypeId: args.issueSubtypeId,
-            dueDate: args.dueDate,
-            assignedTo: args.assignedTo,
-          },
-        );
+        return this.request<T>("POST", `/construction/issues/v1/projects/${encodeURIComponent(String(args.projectId))}/issues`, body);
+      }
 
       case "update_issue_status":
+        if (args.dryRun) {
+          return { ok: true, data: { dryRun: true, wouldSetStatus: args.status, issueId: args.issueId, message: "Nothing was updated — dryRun was true." } as T };
+        }
         return this.request<T>(
           "PATCH",
           `/construction/issues/v1/projects/${encodeURIComponent(String(args.projectId))}/issues/${encodeURIComponent(String(args.issueId))}`,

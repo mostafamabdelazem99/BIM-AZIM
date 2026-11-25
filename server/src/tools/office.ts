@@ -21,7 +21,7 @@ declare class PptxGenJSCtor {
   writeFile(opts: { fileName: string }): Promise<string>;
 }
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { toToolResponse } from "./types.js";
+import { toToolResponse, withAudit } from "./types.js";
 
 // Office documents are generated directly by this process (ExcelJS/docx/pptxgenjs) rather than
 // through a native bridge — no Word/Excel/PowerPoint installation is required on the machine.
@@ -104,7 +104,7 @@ export function registerOfficeTools(server: McpServer) {
       outputPath: z.string().optional().describe("Absolute .docx path. Defaults to Documents/BIM-AZIM Exports/<title>.docx"),
       sections: z.array(sectionShape).min(1),
     },
-    async (args) => {
+    withAudit("office_create_word_report", async (args) => {
       try {
         const fileName = `${sanitizeFileName(args.title)}.docx`;
         const outPath = resolveOutputPath(args.outputPath, fileName);
@@ -126,7 +126,7 @@ export function registerOfficeTools(server: McpServer) {
       } catch (err) {
         return toToolResponse({ ok: false, error: err instanceof Error ? err.message : String(err) });
       }
-    },
+    }),
   );
 
   server.tool(
@@ -137,7 +137,7 @@ export function registerOfficeTools(server: McpServer) {
       outputPath: z.string().optional().describe("Absolute .xlsx path. Defaults to Documents/BIM-AZIM Exports/<fileName>"),
       sheets: z.array(sheetShape).min(1),
     },
-    async (args) => {
+    withAudit("office_create_excel_workbook", async (args) => {
       try {
         const fileName = args.fileName ? sanitizeFileName(args.fileName) + ".xlsx" : "BIM-AZIM-Export.xlsx";
         const outPath = resolveOutputPath(args.outputPath, fileName);
@@ -168,7 +168,7 @@ export function registerOfficeTools(server: McpServer) {
       } catch (err) {
         return toToolResponse({ ok: false, error: err instanceof Error ? err.message : String(err) });
       }
-    },
+    }),
   );
 
   server.tool(
@@ -178,7 +178,7 @@ export function registerOfficeTools(server: McpServer) {
       filePath: z.string().describe("Absolute path to an existing .xlsx file."),
       sheetName: z.string().optional().describe("Read only this sheet; defaults to all sheets."),
     },
-    async (args) => {
+    withAudit("office_read_excel_workbook", async (args) => {
       try {
         if (!fs.existsSync(args.filePath)) {
           return toToolResponse({ ok: false, error: `File not found: ${args.filePath}` });
@@ -205,7 +205,7 @@ export function registerOfficeTools(server: McpServer) {
       } catch (err) {
         return toToolResponse({ ok: false, error: err instanceof Error ? err.message : String(err) });
       }
-    },
+    }),
   );
 
   server.tool(
@@ -217,7 +217,7 @@ export function registerOfficeTools(server: McpServer) {
       outputPath: z.string().optional().describe("Absolute .pptx path. Defaults to Documents/BIM-AZIM Exports/<title>.pptx"),
       slides: z.array(slideShape).min(1),
     },
-    async (args) => {
+    withAudit("office_create_powerpoint", async (args) => {
       try {
         const fileName = `${sanitizeFileName(args.title)}.pptx`;
         const outPath = resolveOutputPath(args.outputPath, fileName);
@@ -258,6 +258,6 @@ export function registerOfficeTools(server: McpServer) {
       } catch (err) {
         return toToolResponse({ ok: false, error: err instanceof Error ? err.message : String(err) });
       }
-    },
+    }),
   );
 }

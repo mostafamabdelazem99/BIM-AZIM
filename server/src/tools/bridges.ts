@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ToolBridge } from "../bridge/engine-client.js";
+import { withAudit } from "./types.js";
 
 /**
  * Cross-engine bridge tools: BIM authoring (Revit) -> structural-analysis software
@@ -75,12 +76,32 @@ export function registerBridgeTools(
       category: z.enum(["Structural Framing", "Structural Columns"]).default("Structural Framing"),
       sectionName: z.string().optional().describe("Existing section/profile name in the target model to assign to every created member; omitted means the target engine's own default."),
       unitScale: z.number().default(FEET_TO_METERS).describe("Multiplier converting Revit's internal feet to the target model's length unit. Default 0.3048 (feet -> meters); pass 1 if the target model is also in feet."),
+      dryRun: z.boolean().default(false).describe("If true, read Revit geometry and report exactly what WOULD be created (converted coordinates, element count) without creating anything in the target engine. Recommended before a real push on an unfamiliar model."),
     },
-    async ({ targetEngine, category, sectionName, unitScale }) => {
+    withAudit("bimazim_sync_revit_to_structural", async ({ targetEngine, category, sectionName, unitScale, dryRun }) => {
       const framing = await revitClient.callTool<{ elements: FramingElement[] }>("get_structural_framing_geometry", { category });
       if (!framing.ok) return errorResult(`Could not read Revit geometry: ${framing.error}`);
       const elements = framing.data?.elements ?? [];
       if (elements.length === 0) return textResult({ ok: true, mapping: [], message: `No ${category} elements found in the active Revit document.` });
+
+      if (dryRun) {
+        const preview = elements.map((el) => ({
+          revitElementId: el.elementId,
+          materialName: el.materialName,
+          typeName: el.typeName,
+          start: { x: el.startPointFeet.x * unitScale, y: el.startPointFeet.y * unitScale, z: el.startPointFeet.z * unitScale },
+          end: { x: el.endPointFeet.x * unitScale, y: el.endPointFeet.y * unitScale, z: el.endPointFeet.z * unitScale },
+        }));
+        return textResult({
+          ok: true,
+          dryRun: true,
+          targetEngine,
+          wouldCreate: preview.length,
+          sectionName: sectionName ?? "(target engine default)",
+          preview,
+          message: "Nothing was created — dryRun was true. Re-run with dryRun: false to push this geometry for real.",
+        });
+      }
 
       const client = structuralClients[targetEngine];
       const mapping: { revitElementId: number; structuralName: string; materialName: string; typeName: string }[] = [];
@@ -129,7 +150,7 @@ export function registerBridgeTools(
         mapping,
         failures,
       });
-    },
+    }),
   );
 
   server.tool(
@@ -144,11 +165,13 @@ export function registerBridgeTools(
       mapping: z.array(z.object({ revitElementId: z.number(), structuralName: z.string() })).min(1),
       loadCase: z.string().describe("CSI load case name (sap2000/etabs/safe), or the Robot load-case number as a string."),
       parameterName: z.string().describe("Existing Revit parameter name to write the axial force into."),
+      dryRun: z.boolean().default(false).describe("If true, read results and report what values WOULD be written without touching Revit. Recommended before overwriting a parameter you care about."),
     },
-    async ({ sourceEngine, mapping, loadCase, parameterName }) => {
+    withAudit("bimazim_pull_structural_results_to_revit", async ({ sourceEngine, mapping, loadCase, parameterName, dryRun }) => {
       const client = structuralClients[sourceEngine];
       let updated = 0;
       const failures: { revitElementId: number; error: string }[] = [];
+      const preview: { revitElementId: number; structuralName: string; axialForce: number }[] = [];
 
       for (const { revitElementId, structuralName } of mapping) {
         try {
@@ -165,6 +188,11 @@ export function registerBridgeTools(
             axialForce = forces.data?.results?.[0]?.p ?? 0;
           }
 
+          if (dryRun) {
+            preview.push({ revitElementId, structuralName, axialForce });
+            continue;
+          }
+
           const write = await revitClient.callTool("modify_element", { elementId: revitElementId, parameterName, value: axialForce });
           if (!write.ok) throw new Error(write.error ?? "modify_element failed");
           updated++;
@@ -173,7 +201,20 @@ export function registerBridgeTools(
         }
       }
 
+      if (dryRun) {
+        return textResult({
+          ok: failures.length === 0,
+          dryRun: true,
+          sourceEngine,
+          wouldUpdate: preview.length,
+          parameterName,
+          preview,
+          failures,
+          message: "Nothing was written to Revit — dryRun was true. Re-run with dryRun: false to write these values for real.",
+        });
+      }
+
       return textResult({ ok: failures.length === 0, sourceEngine, updated, failed: failures.length, failures });
-    },
+    }),
   );
 }

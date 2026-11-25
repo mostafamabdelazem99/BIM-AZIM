@@ -1,6 +1,6 @@
 # BIM-AZIM Architecture
 
-## Nineteen engines, four transport models, five languages
+## Twenty-two engines, four transport models, five languages
 
 Revit, Navisworks Manage, and AutoCAD only expose their object models to code running **inside
 their own process** (an `IExternalApplication`/`IExtensionApplication` add-in, or an
@@ -113,7 +113,7 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 484 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 500 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
 `recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), SAP2000 (`sap2000_*`), ETABS (`etabs_*`),
 SAFE (`safe_*`), Robot Structural Analysis (`robot_*`), and Microsoft Office (`office_*`) — unlike
@@ -171,6 +171,12 @@ operations, the C++ bridge for the rest).
 | AGi32 | 2 (`agi32.ts`) | Late-bound COM, same confidence class as ETAP — builds clean (0 errors), but ProgID/method names are unconfirmed guesses |
 | Bentley HAMMER | 1 (`hammer.ts`) | **Deliberately not a real integration.** Bentley's OpenFlows SDK is required to automate HAMMER and I don't have confident-enough knowledge of its object model to write plausible calls without fabricating an API — so this ships as an honest, reachable HTTP skeleton whose one tool always returns a clear "not implemented" error, rather than invented method calls labeled "unverified." See `plugins/BentleyHammer/README.md` |
 | Autodesk Construction Cloud | 8 (`acc.ts`) | A real, stable, publicly documented REST API (Autodesk Platform Services) — no local plugin, no COM guesswork, the highest-confidence integration in this batch after EPANET. **Not run against a live ACC project in this environment** (needs a user-supplied `BIMAZIM_ACC_TOKEN`); a handful of field names are flagged `// VERIFY:`. See `plugins/ACC/README.md` |
+| Trimble Connect | 5 (`trimble.ts`) | Real documented REST API, lower confidence than ACC — exact endpoint paths/field names less certain. `trimble_push_model_version` is an honest non-implementation, not a guess. See `plugins/TrimbleConnect/README.md` |
+| Procore | 5 (`procore.ts`) | Real documented REST API. RFI/punch-item required fields vary by each company's configured templates — the bodies here are a minimal common shape. See `plugins/Procore/README.md` |
+| Speckle | 4 (`speckle.ts`) | Real documented GraphQL API, but **its schema field names are the least-confident part of this whole project** — more so than Trimble's REST paths. Only stream/commit metadata, no genuine object send/receive. See `plugins/Speckle/README.md` |
+| Cross-engine bridges | 2 (`bridges.ts`) | Orchestrates Revit + a structural engine in one call — see "Cross-engine bridge tools" above. Live call-tested (clean errors, correct dry-run previews) |
+| QTO | 1 (`qto.ts`) | Pure computation, no engine access — live call-tested with a worked example (correct totals, correct unmatched-item flagging) |
+| Diagnostics | 1 (`diagnose.ts`) | Wraps the same `health()` calls every other integration already has — live call-tested, returns correct per-engine hints |
 | Office | 4 (`office.ts`) | Not a bridge — generates/reads `.docx`/`.xlsx`/`.pptx` directly via `docx`/`exceljs`/`pptxgenjs`. No Office installation needed. Verified end-to-end (real files generated and inspected) |
 | Bridges | 2 (`bridges.ts`) | Not an engine — see "Cross-engine bridge tools" below. Live call-tested in this environment (both tools return clean errors when their target engines aren't reachable, with correct per-element failure aggregation); the underlying structural data/analysis calls inherit each engine's own verification status |
 
@@ -199,6 +205,50 @@ Confidence here is higher than the late-bound COM bridges (CSI/Robot/ETAP/AGi32)
 stable, publicly documented REST API, not COM automation guesswork — a handful of field names
 (exact `acc_create_issue` required fields, the issue-types endpoint path) are flagged `// VERIFY:`
 since those are the parts most likely to drift between API versions.
+
+## Trimble Connect, Procore, Speckle (`server/src/bridge/{trimble,procore,speckle}-client.ts`)
+
+Three more cloud-native connectors, same no-local-process shape as ACC — each is its own client
+class with its own env-var token, registered the same way:
+
+- **Trimble Connect** (`BIMAZIM_TRIMBLE_TOKEN`) — the natural CDE for Tekla-centric projects;
+  this is also what `tekla_push_to_trimble_connect` was a stub waiting on. Lower confidence than
+  ACC — I have less detailed, confirmed knowledge of Trimble's exact REST paths than APS's.
+  `trimble_push_model_version` is an honest non-implementation (always errors): a real file-upload
+  needs Trimble's separate upload-URL negotiation step, not a single JSON POST.
+- **Procore** (`BIMAZIM_PROCORE_TOKEN` + `BIMAZIM_PROCORE_COMPANY_ID`) — RFIs and punch items,
+  Procore's equivalent of ACC's Issues API. Required fields for creating either vary by each
+  company's configured templates, so the request bodies here are a minimal common shape, not
+  guaranteed to validate against every Procore account's custom fields.
+- **Speckle** (`BIMAZIM_SPECKLE_TOKEN`, optional `BIMAZIM_SPECKLE_SERVER`) — a GraphQL API, not
+  REST, and the one open-source, API-first BIM interop hub in this batch: its whole purpose is
+  moving data *between* engines that don't talk to each other directly. Only stream/branch/commit
+  metadata is wired up — genuine object send/receive needs Speckle's own object
+  hashing/decomposition format, a meaningfully larger piece of work not attempted here. Speckle's
+  GraphQL schema field names are the least-confident part of this whole project (more so than
+  Trimble's REST paths), flagged `// VERIFY:` throughout `speckle-client.ts`.
+
+## Reliability tools: audit log, dry-run, `bimazim_diagnose` (`server/src/audit-log.ts`, `server/src/tools/diagnose.ts`)
+
+Three additions aimed at making the other ~500 tools safer and more observable to operate, not new
+engine coverage:
+
+- **Audit log** — every tool call (bridge-based or handwritten) is appended as one JSON line to
+  `%LOCALAPPDATA%\BimAzim\audit.log`: timestamp, tool name, a redacted argument summary (anything
+  named like a token/password/secret is stripped), success/failure, and duration. Wired in at the
+  lowest common layer (`makeBridgeHandler` covers every `defineTool`-based tool automatically;
+  `withAudit()` wraps the handwritten `server.tool()` calls in `office.ts`/`bridges.ts`/`acc.ts`'s
+  write paths/`qto.ts`/`diagnose.ts`/`bimazim_engine_status`) so nothing needed touching per-engine.
+  Local, append-only, never sent anywhere — answers "which AI action touched this model and when."
+- **`dryRun`** — added to the highest-risk write tools first (the cross-engine structural bridge,
+  ACC/create_issue+update_issue_status, the Trimble/Procore/Speckle create tools), not retrofitted
+  across the full ~500-tool surface in one pass — that would mean touching mutating methods across
+  eight languages without being able to verify each one against a real engine, which isn't
+  something to rush. When `dryRun: true`, the tool still does every read it needs (e.g. reading
+  Revit geometry) but returns what it *would* write instead of calling the real create/update.
+- **`bimazim_diagnose`** — `bimazim_engine_status` tells you which bridges answered; this adds one
+  concrete next step per unreachable engine (start this .exe, open that app, set this env var)
+  instead of 19+ separate connection-refused messages to piece together by hand.
 
 ## Cross-engine bridge tools (`server/src/tools/bridges.ts`)
 
@@ -261,6 +311,52 @@ node server/scripts/generate-tools-catalog.cjs
 
 Re-run it after adding, renaming, or re-describing any tool — the website has no other source of
 truth for this list, so a stale copy would silently drift from what the tools actually do.
+
+## 5D quantity takeoff (`server/src/tools/qto.ts`)
+
+`bimazim_price_schedule` is pure computation, no engine access of its own: it takes a quantity
+list (name + quantity + optional unit — typically read out of any engine's schedule/element
+export) and a unit-rate table, matches items to rates by exact or substring name match, and
+returns a priced bill of quantities with unmatched items flagged and totals grouped by currency.
+Deliberately doesn't write a file itself — hand its output to `office_create_excel_workbook` for a
+real priced BOQ. Keeping this as one clear responsibility (join + multiply + sum) rather than
+folding file-writing in as well.
+
+## Testing & CI (`server/scripts/{smoke-test,mock-bridge,integration-test}.cjs`, `.github/workflows/ci.yml`)
+
+Every verification throughout this project's development, until now, was either a build-only
+check (does it compile) or a live call against a real server that confirms a tool fails gracefully
+when nothing is listening — neither actually proves a real request/response round trip over the
+wire protocol works. Three scripts close that gap, and a GitHub Actions workflow runs them (plus
+every build this whole document already describes doing by hand) on every push/PR:
+
+- **`smoke-test.cjs`** — starts the real built server over stdio, does the MCP handshake, lists
+  every tool, and checks for duplicate names / missing descriptions / missing schemas. The same
+  check that's been run by hand all through development, now committed and automatable.
+- **`mock-bridge.cjs`** — a generic fake engine endpoint speaking either real wire protocol
+  (length-prefixed TCP JSON-RPC, or plain HTTP `GET /health` + `POST /tools/:name`), returning
+  canned responses from a JSON fixture file (`fixtures/revit.json`, `fixtures/tekla.json`) instead
+  of a real add-in/COM/script. Not a mock for all 22 engines — a reusable framework demonstrated on
+  one TCP example (Revit) and one HTTP example (Tekla); extending it to another engine is "add a
+  fixture file, start another instance."
+- **`integration-test.cjs`** — starts both mocks, starts the real MCP server pointed at them
+  (Tekla via `BIMAZIM_TEKLA_PORT`; Revit via a temporary handshake file, since `TcpEngineClient`
+  resolves its port from that file first and only falls back to a hardcoded port if none exists —
+  an env var alone can't redirect it, see the comment in the script), and asserts specific response
+  fields from real tool calls (`revit_get_project_info`, `tekla_get_model_info`) match the fixture
+  data. Uses non-default ports (18082/18092) and restores whatever handshake file was already
+  there on exit — running this on a dev machine with the real Revit plugin or Tekla bridge actually
+  running (which happened the first time this was tested) doesn't collide with or clobber it.
+- **`.github/workflows/ci.yml`** — runs on every push/PR to `main`: the TypeScript build, both new
+  test scripts, the website catalog regenerate-and-diff (catches a forgotten
+  `generate-tools-catalog.cjs` re-run), the Unreal server's own test suite, every `.NET` bridge
+  that builds without its target product installed (Revit, Navisworks, AutoCAD, CSI, Robot, ETAP,
+  AGi32, Bentley HAMMER — **not** Tekla, which needs real Tekla DLLs just to compile, a known,
+  documented gap, not an oversight), and byte-compiling every Python bridge. Runs on
+  `windows-latest` (most of the .NET projects target Windows-only APIs) with `shell: bash`
+  explicitly set for every step, since windows-latest's default shell is PowerShell, which doesn't
+  glob-expand `*.py` the way this project's local testing (always done in git-bash) does — a real
+  bug caught while writing the workflow, not a hypothetical one.
 
 ## 3D preview / AR / VR
 

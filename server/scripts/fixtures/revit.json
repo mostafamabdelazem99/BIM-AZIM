@@ -1,0 +1,32 @@
+{
+  "health": { "connected": true, "version": "mock-revit-1.0", "modelName": "MockProject.rvt" },
+  "tools": {
+    "get_project_info": {
+      "projectName": "Mock Tower",
+      "projectNumber": "2026-001",
+      "client": "BIM-AZIM Test Fixture",
+      "status": "In Progress"
+    },
+    "get_levels": {
+      "levels": [
+        { "name": "Level 1", "elevation": 0 },
+        { "name": "Level 2", "elevation": 4.0 }
+      ]
+    },
+    "get_structural_framing_geometry": {
+      "count": 1,
+      "unitsNote": "Points are in Revit internal units (decimal feet).",
+      "elements": [
+        {
+          "elementId": 123456,
+          "category": "Structural Framing",
+          "familyName": "W-Wide Flange",
+          "typeName": "W12X26",
+          "materialName": "Steel, A992",
+          "startPointFeet": { "x": 0, "y": 0, "z": 0 },
+          "endPointFeet": { "x": 20, "y": 0, "z": 0 }
+        }
+      ]
+    }
+  }
+}

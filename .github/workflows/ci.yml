@@ -1,0 +1,111 @@
+name: CI
+
+# Runs everything this project's development has only ever been verified by hand, on every push
+# and PR: TypeScript build, every .NET bridge that can build without the real target product
+# installed, every Python bridge byte-compiling, the full tool-registration smoke test, and an
+# actual request/response round trip against mock Revit/Tekla bridges. windows-latest because
+# most of the .NET projects here target net48/net8.0-windows (Windows-only plugin APIs) — there's
+# no value running the Node/Python half on a separate Linux job for this particular project.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    # windows-latest's `run:` steps default to PowerShell, which doesn't glob-expand *.py the way
+    # this project's local testing (all done in git-bash) does — bash is bundled on windows-latest
+    # runners via Git for Windows, so use it everywhere for parity with how this was actually
+    # verified during development.
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      # ---- TypeScript MCP server ----
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci --no-fund --no-audit
+
+      - name: Build server
+        working-directory: server
+        run: npm run build
+
+      - name: Tool registration smoke test
+        run: node server/scripts/smoke-test.cjs
+
+      - name: Mock-bridge integration test (Revit TCP + Tekla HTTP round trip)
+        run: node server/scripts/integration-test.cjs
+
+      - name: Regenerate and diff the website tool catalog
+        run: |
+          node server/scripts/generate-tools-catalog.cjs
+          git diff --exit-code website/tools-catalog.json
+
+      # ---- Unreal MCP server (separate Node project) ----
+      - name: Install Unreal server dependencies
+        working-directory: unreal/server
+        run: npm ci --no-fund --no-audit
+
+      - name: Unreal server test suite
+        working-directory: unreal/server
+        run: npm test
+
+      # ---- .NET bridges that build without the real target product installed ----
+      - name: Build Revit plugin (2024)
+        run: dotnet build plugins/Revit/BimAzimPlugin/BimAzimPlugin.csproj -c Release -p:RevitVersion=2024
+
+      - name: Build Navisworks plugin (2024)
+        run: dotnet build plugins/Navisworks/BimAzimNavisPlugin/BimAzimNavisPlugin.csproj -c Release -p:NavisYear=2024
+
+      - name: Build AutoCAD plugin
+        run: dotnet build plugins/AutoCAD/BimAzimAutoCadPlugin/BimAzimAutoCadPlugin.csproj -c Release
+
+      - name: Build CSI bridge (late-bound COM, no CSI product needed)
+        run: dotnet build plugins/CSI/BimAzim.CsiBridge/BimAzim.CsiBridge.csproj -c Release
+
+      - name: Build Robot bridge (late-bound COM, no Robot needed)
+        run: dotnet build plugins/Robot/BimAzim.RobotBridge/BimAzim.RobotBridge.csproj -c Release
+
+      - name: Build ETAP bridge (late-bound COM, no ETAP needed)
+        run: dotnet build plugins/ETAP/BimAzim.EtapBridge/BimAzim.EtapBridge.csproj -c Release
+
+      - name: Build AGi32 bridge (late-bound COM, no AGi32 needed)
+        run: dotnet build plugins/AGi32/BimAzim.Agi32Bridge/BimAzim.Agi32Bridge.csproj -c Release
+
+      - name: Build Bentley HAMMER skeleton
+        run: dotnet build plugins/BentleyHammer/BimAzim.HammerBridge/BimAzim.HammerBridge.csproj -c Release
+
+      # Tekla's bridge deliberately is NOT built here — it references real Tekla.Structures.*.dll
+      # files that only exist inside a licensed Tekla Structures install, which CI doesn't have
+      # (see docs/ARCHITECTURE.md). That's a real, known gap, not an oversight.
+
+      # ---- Python bridges ----
+      - name: Byte-compile Python bridges
+        run: |
+          python -m py_compile plugins/EPANET/bimazim_epanet_bridge.py
+          python -m py_compile plugins/IESVE/bimazim_iesve.py
+          python -m py_compile plugins/Vectorworks/bimazim_vectorworks.py
+          python -m py_compile plugins/3dsMax/startup_bimazim.py
+          python -m py_compile plugins/3dsMax/bimazim_max/*.py

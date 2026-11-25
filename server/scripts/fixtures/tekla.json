@@ -1,0 +1,10 @@
+{
+  "health": { "connected": true, "version": "mock-tekla-1.0" },
+  "tools": {
+    "get_model_info": {
+      "name": "MockTeklaModel",
+      "path": "C:\\Mock\\MockTeklaModel",
+      "connected": true
+    }
+  }
+}
