@@ -384,12 +384,18 @@ every build this whole document already describes doing by hand) on every push/P
 **The sample model** (`website/assets/sample-building.glb`) is hand-built by a small script (not
 committed — it was a one-off generator), writing a valid glTF-Binary container directly with
 Python's `struct`/`json` stdlib modules (no `pygltflib`/`trimesh`/`numpy` — none were available to
-install in the environment this was built in). It's a simple four-floor "massing" box in
-BIM-AZIM's own brand colors, standing in for a real exported BIM model — not a placeholder asset
-pulled from somewhere else.
+install in the environment this was built in). It's a 10-floor glazed tower massing study — a
+concrete podium, alternating slab/glazing bands, a core shaft, and a rooftop plant box, three
+materials in BIM-AZIM's own brand colors — standing in for a real exported BIM model, not a
+placeholder asset pulled from somewhere else. (Refreshed from an earlier, simpler four-floor box;
+the generator script still isn't committed to the repo.)
 
 ## Roadmap ideas
 
+- **BIM AI Robot** — a multi-agent orchestration layer on top of this entire tool registry (seven
+  role profiles, free navigation, tiered autonomy). Fully scoped in `docs/AI_BIM_ROBOT_PLAN.md` and
+  teased on the website (`#ai-robot`); no orchestrator code exists yet — see that doc for the
+  phased build-out.
 - **Source the real Navisworks dashboard config contract** from a newer BIM-Bot release, once
   available, to un-stub the 7 dashboard tools.
 - **Verify the Tekla bridge, Unreal C++ plugin, AutoCAD plugin, SketchUp extension, 3ds Max
