@@ -26,6 +26,7 @@
         <a href="#showcase">Overview</a>
         <a href="#simulation">See It Work</a>
         <a href="#features">Features</a>
+        <a href="#ai-robot">AI Robot</a>
         <a href="#tools">Tools</a>
         <a href="#architecture">Architecture</a>
         <a href="#tekla">Tekla Integration</a>
@@ -586,9 +587,126 @@
       <div class="card">
         <div class="icon">🤖</div>
         <h3>BIM AI Robot <span class="pill roadmap">ROADMAP</span></h3>
-        <p>A multi-agent layer on top of the 562 tools below: seven role profiles (BIM Manager, Coordinator, Modeler, Structural, Architectural, MEP, and a Senior Software Developer role that extends BIM-AZIM itself), free camera/selection navigation inside connected models before any change is proposed, and tiered autonomy gated by the audit log and dry-run tools already shipping today. Planning is done — see <code>docs/AI_BIM_ROBOT_PLAN.md</code> in the repo.</p>
+        <p>A multi-agent layer going on top of the 562 tools on this page — seven role profiles, free navigation inside connected models, and tiered autonomy gated by the audit log and dry-run tools already shipping today. <a href="#ai-robot">See the full plan ↓</a></p>
         <div class="tag-row"><span class="tag">Multi-Agent</span><span class="tag">Role-Based</span><span class="tag">Tiered Autonomy</span><span class="tag">Planning Stage</span></div>
       </div>
+    </div>
+  </section>
+
+  <section id="ai-robot" class="container">
+    <div class="section-head">
+      <div class="eyebrow">In Planning — Not Shipped Yet</div>
+      <h2>The BIM AI Robot</h2>
+      <p>A reasoning layer on top of the engine layer above — it decides which of the 562 existing tools to call, in what order, and why. No new engine integrations, no duplicated tools: the robot orchestrates what BIM-AZIM already connects to. Full detail lives in <code>docs/AI_BIM_ROBOT_PLAN.md</code> in the repo.</p>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 18px;">
+      <h3 style="margin:0; font-size: 16px;">Seven roles, one orchestrator</h3>
+      <p style="margin: 6px 0 0;">Each role is a system prompt + a hard tool allowlist enforced in code — not seven separate models, and not a generalist chatbot guessing at domain conventions.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <p class="role-lens">Project-wide standards</p>
+        <h3>BIM Manager</h3>
+        <p>ISO 19650 compliance, federation health, deliverable tracking across every linked model.</p>
+        <p class="role-escalates">Escalates to: <strong>Senior Software Developer</strong> when a check needs a tool that doesn't exist yet</p>
+      </div>
+      <div class="card">
+        <p class="role-lens">Cross-discipline clashes</p>
+        <h3>BIM Coordinator</h3>
+        <p>Clash resolution, model linking, handoff between disciplines — the hub role other specialists report into.</p>
+        <p class="role-escalates">Escalates to: <strong>BIM Manager</strong> (standards conflict) or a discipline specialist (root-cause)</p>
+      </div>
+      <div class="card">
+        <p class="role-lens">Element-level authoring</p>
+        <h3>BIM Modeler</h3>
+        <p>Creation and cleanup inside one model — geometry, parameters, duplicates, purge.</p>
+        <p class="role-escalates">Escalates to: <strong>BIM Coordinator</strong> when a fix reaches into another discipline's model</p>
+      </div>
+      <div class="card">
+        <p class="role-lens">Framing, loads, analysis</p>
+        <h3>Structural Specialist</h3>
+        <p>Revit ↔ SAP2000/ETABS/SAFE/Robot round trips — sync geometry out, pull results back as parameters.</p>
+        <p class="role-escalates">Escalates to: <strong>BIM Modeler</strong> (geometry fix) or <strong>BIM Coordinator</strong> (cross-discipline clash)</p>
+      </div>
+      <div class="card">
+        <p class="role-lens">Spatial planning &amp; envelope</p>
+        <h3>Architectural Specialist</h3>
+        <p>Rooms, areas, compliance checks, curtain walls — the discipline most other trades route around.</p>
+        <p class="role-escalates">Escalates to: <strong>BIM Modeler</strong> or <strong>BIM Coordinator</strong></p>
+      </div>
+      <div class="card">
+        <p class="role-lens">Systems routing &amp; sizing</p>
+        <h3>MEP Specialist</h3>
+        <p>Duct/pipe routing, sizing, connectivity — plus the HVAC/electrical/plumbing analysis engines.</p>
+        <p class="role-escalates">Escalates to: <strong>BIM Coordinator</strong> (routing clash) or <strong>Structural</strong> (penetrations)</p>
+      </div>
+      <div class="card">
+        <p class="role-lens">The only role that writes code</p>
+        <h3>Senior Software Developer</h3>
+        <p>Extends BIM-AZIM itself — new tools, bridge fixes, CI. The backstop when a task needs a capability that doesn't exist.</p>
+        <p class="role-escalates">Escalates to: nobody — this role <strong>is</strong> the implementation backstop</p>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin: 48px 0 18px;">
+      <h3 style="margin:0; font-size: 16px;">Multi-agent architecture</h3>
+      <p style="margin: 6px 0 0;">New orchestration code sitting <em>above</em> the existing tool registry — it never changes how an individual tool works.</p>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-node">
+        <strong>Orchestrator</strong>
+        <span>Role selection · task decomposition · autonomy-tier gate · audit trail</span>
+      </div>
+      <div class="arch-arrow">↓ delegates to the role the task calls for</div>
+      <div class="arch-branch">
+        <div class="arch-node"><strong>BIM Manager</strong><span>Allowlisted tools</span></div>
+        <div class="arch-node"><strong>BIM Coordinator</strong><span>Allowlisted tools</span></div>
+        <div class="arch-node"><strong>BIM Modeler</strong><span>Allowlisted tools</span></div>
+        <div class="arch-node"><strong>Structural</strong><span>Allowlisted tools</span></div>
+        <div class="arch-node"><strong>Architectural</strong><span>Allowlisted tools</span></div>
+        <div class="arch-node"><strong>MEP</strong><span>Allowlisted tools</span></div>
+      </div>
+      <div class="arch-arrow">↓ unchanged, existing MCP tools</div>
+      <div class="arch-node">
+        <strong>The 562 BIM-AZIM tools above — unchanged</strong>
+        <span>server/src/tools/*.ts — this plan adds zero new engine tools</span>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin: 48px 0 18px;">
+      <h3 style="margin:0; font-size: 16px;">Tiered autonomy</h3>
+      <p style="margin: 6px 0 0;">No task starts above Tier 1 by default. Escalating a task <em>type</em> to a higher tier is a deliberate configuration change, never an emergent model decision.</p>
+    </div>
+    <div class="grid-4">
+      <div class="card">
+        <div class="tier-num">0</div>
+        <h3>Read-only</h3>
+        <p>Any get/audit/analysis tool runs without confirmation. "Summarize clashes on level 3."</p>
+      </div>
+      <div class="card">
+        <div class="tier-num">1</div>
+        <h3>Propose only</h3>
+        <p>Write tools run with <code>dryRun: true</code> only — shows a diff, waits for your go-ahead.</p>
+      </div>
+      <div class="card">
+        <div class="tier-num">2</div>
+        <h3>Scoped autonomy</h3>
+        <p>Specific, pre-approved task types run writes directly — still fully audit-logged.</p>
+      </div>
+      <div class="card">
+        <div class="tier-num">3</div>
+        <h3>Unattended</h3>
+        <p>Reserved. Only after an incident-free track record at Tier 1/2, per task type.</p>
+      </div>
+    </div>
+
+    <div class="verify-note" style="margin-top: 28px;">
+      <strong>Built honestly:</strong> this section describes a plan, not a shipped feature. The
+      navigation primitives it builds on (camera/selection/viewpoint control in Navisworks and
+      Revit) are real and working today; the orchestrator, role profiles, and autonomy gate above
+      are new code that doesn't exist yet. See the full seven-phase roadmap in
+      <code>docs/AI_BIM_ROBOT_PLAN.md</code>.
     </div>
   </section>
 

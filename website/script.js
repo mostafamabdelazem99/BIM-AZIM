@@ -416,7 +416,7 @@
 (function () {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const targets = document.querySelectorAll(
-    ".section-head, .grid-3 .card, .player, .sim, .arch-flow, .install-step, .tools-tabs, .tools-search-row"
+    ".section-head, .grid-3 .card, .grid-4 .card, .player, .sim, .arch-flow, .install-step, .tools-tabs, .tools-search-row"
   );
   if (!targets.length) return;
 
