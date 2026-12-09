@@ -64,6 +64,7 @@ const DEFINE_TOOL_FILES = [
   ["revit-ai.ts", "revit"],
   ["revit-integrations.ts", "revit"],
   ["revit-documentation.ts", "revit"],
+  ["revit-builders-work.ts", "revit"],
   ["navisworks.ts", "navisworks"],
   ["navis-ai.ts", "navisworks"],
   ["navis-dashboard.ts", "navisworks"],

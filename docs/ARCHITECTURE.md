@@ -113,7 +113,7 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 504 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 505 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
 `recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), SAP2000 (`sap2000_*`), ETABS (`etabs_*`),
 SAFE (`safe_*`), Robot Structural Analysis (`robot_*`), and Microsoft Office (`office_*`) — unlike
@@ -152,7 +152,7 @@ operations, the C++ bridge for the rest).
 
 | Engine | Tools | Status |
 |---|---|---|
-| Revit | 211 (across `revit.ts`, `revit-ai.ts`, `revit-integrations.ts`, `revit-documentation.ts`) | Plugin builds clean (0 errors, RevitVersion 2024 & 2026 verified). Includes `revit_get_structural_framing_geometry`, added for the cross-engine bridge tools below |
+| Revit | 212 (across `revit.ts`, `revit-ai.ts`, `revit-integrations.ts`, `revit-documentation.ts`, `revit-builders-work.ts`) | Plugin builds clean (0 errors, RevitVersion 2023 & 2025 verified for the new Builders Work scanner). Includes `revit_get_structural_framing_geometry`, added for the cross-engine bridge tools below, and `revit_scan_mep_penetration_candidates`, Phase 1 of the Builders Work module — see `docs/BUILDERS_WORK_PLAN.md`, not yet live-tested against an open Revit session |
 | Navisworks | 69 (across `navisworks.ts`, `navis-ai.ts`, `navis-dashboard.ts`, `navis-clashtrix.ts`) | Plugin builds clean (0 errors, NavisYear 2023/2026/2027 verified for the 4 new Clashtrix-style tools). 7 dashboard tools reach a plugin feature that's stubbed — see below |
 | Tekla | 14 | Bridge code written against the Open API from documentation alone — **unverified on real hardware**, every uncertain call flagged `// VERIFY:` |
 | Unreal | 62 (separate server) | Node server verified (71/71 tests pass); the C++ editor plugin is **unverified** — no local Unreal Engine available |
@@ -230,7 +230,7 @@ class with its own env-var token, registered the same way:
 
 ## Reliability tools: audit log, dry-run, `bimazim_diagnose` (`server/src/audit-log.ts`, `server/src/tools/diagnose.ts`)
 
-Three additions aimed at making the other ~504 tools safer and more observable to operate, not new
+Three additions aimed at making the other ~505 tools safer and more observable to operate, not new
 engine coverage:
 
 - **Audit log** — every tool call (bridge-based or handwritten) is appended as one JSON line to
@@ -242,7 +242,7 @@ engine coverage:
   Local, append-only, never sent anywhere — answers "which AI action touched this model and when."
 - **`dryRun`** — added to the highest-risk write tools first (the cross-engine structural bridge,
   ACC/create_issue+update_issue_status, the Trimble/Procore/Speckle create tools), not retrofitted
-  across the full ~504-tool surface in one pass — that would mean touching mutating methods across
+  across the full ~505-tool surface in one pass — that would mean touching mutating methods across
   eight languages without being able to verify each one against a real engine, which isn't
   something to rush. When `dryRun: true`, the tool still does every read it needs (e.g. reading
   Revit geometry) but returns what it *would* write instead of calling the real create/update.
@@ -436,6 +436,14 @@ the generator script still isn't committed to the repo.)
   role profiles, free navigation, tiered autonomy). Fully scoped in `docs/AI_BIM_ROBOT_PLAN.md` and
   teased on the website (`#ai-robot`); no orchestrator code exists yet — see that doc for the
   phased build-out.
+- **Builders Work Automation** — detects real MEP penetrations through architectural walls/slabs
+  (solid intersection, not bounding-box), calculates opening geometry, and creates the openings,
+  with preview/approval and duplicate-prevention tracking. Fully scoped in
+  `docs/BUILDERS_WORK_PLAN.md`, including the one fact that drives the whole plan: no solid-solid
+  Boolean intersection code exists anywhere in this plugin today. Phase 1 (MEP scanner,
+  `revit_scan_mep_penetration_candidates`) is built and compiles clean; everything past it —
+  the actual intersection engine, opening calculator/generator, tracking, dashboard, AI layer — is
+  still just the plan.
 - **Source the real Navisworks dashboard config contract** from a newer BIM-Bot release, once
   available, to un-stub the 7 dashboard tools.
 - **Verify the Tekla bridge, Unreal C++ plugin, AutoCAD plugin, SketchUp extension, 3ds Max

@@ -6,7 +6,7 @@ AI-powered automation for **Autodesk Revit**, **Navisworks Manage**, **Tekla Str
 **Unreal Engine**, **AutoCAD**, **SketchUp**, **3ds Max**, **SAP2000**, **ETABS**, **SAFE**,
 **Robot Structural Analysis**, **ETAP**, **EPANET**, **IES VE**, **ArchiCAD**, **Vectorworks**,
 **AGi32**, **Bentley HAMMER**, **Autodesk Construction Cloud**, **Trimble Connect**, **Procore**,
-**Speckle**, **ReCap** (via AutoCAD), and **Microsoft Office** (Word/Excel/PowerPoint) — 566 MCP
+**Speckle**, **ReCap** (via AutoCAD), and **Microsoft Office** (Word/Excel/PowerPoint) — 567 MCP
 tools spanning architecture, structural, HVAC, plumbing, electrical, low-current, and BIM
 coordination, driven from Claude, ChatGPT, Gemini, Cursor, or any MCP-compatible client.
 
@@ -93,7 +93,7 @@ Real, verified, building code — not a scaffold. Revit (2024/2026 bands), Navis
 (SAP2000/ETABS/SAFE), the Robot bridge, the ETAP bridge, and the AGi32 bridge all build with 0
 errors via late-bound COM, with none of those products installed in this environment; the EPANET
 bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 504
-tools registered under unique names (plus Unreal's own separate ~62-tool server — 566 total across
+tools registered under unique names (plus Unreal's own separate ~62-tool server — 567 total across
 both, all shown on the website's live Tool Catalog). Every tool was also call-tested live against a
 running server (no real engine attached) to confirm clean, graceful error handling rather than
 crashes. The four `office_*` tools generate real `.docx`/`.xlsx`/`.pptx` files directly (no
@@ -134,7 +134,7 @@ honestly rather than hidden:
   the lowest of any integration in this project (GraphQL schema fields, not COM or REST paths).
   `trimble_push_model_version` is an honest non-implementation rather than a guess, and Speckle
   only covers stream/commit browsing, not genuine object send/receive.
-- **Audit logging, `dryRun`, and `bimazim_diagnose`** make the other ~504 tools safer to operate
+- **Audit logging, `dryRun`, and `bimazim_diagnose`** make the other ~505 tools safer to operate
   without adding engine coverage: every tool call is appended to a local `audit.log`; the
   highest-risk writes (cross-engine structural sync, ACC/Procore/Speckle creates) accept
   `dryRun: true`; `bimazim_diagnose` turns 19+ separate connection errors into one punch list with
@@ -147,6 +147,13 @@ honestly rather than hidden:
   `navis_get_clash_results` (now returns the two clashing items and a location point, not just
   status/distance). See `docs/ARCHITECTURE.md`'s "Clash-coordination workflow tools" section for
   what was and wasn't ported, and why.
+- **Builders Work Automation — Phase 1 (MEP scanner) shipped, rest is a plan.** A new Revit tool,
+  `revit_scan_mep_penetration_candidates`, reads real pipe/duct geometry (shape, diameter/width/
+  height in mm, start/end point, level) across the host model and loaded links. The harder part —
+  detecting which of those actually penetrate a wall/slab (real 3D solid intersection, which this
+  plugin has never had — every existing "clash" check here is bounding-box only), calculating and
+  creating the opening, and tracking it across rescans — is scoped in `docs/BUILDERS_WORK_PLAN.md`
+  but not yet built.
 - **ReCap has no plugin/scripting surface of its own** — "integrating" with it means reading
   point-cloud data through the AutoCAD bridge instead (`recap_list_point_clouds`), since that's the
   only way its SDK is actually meant to be used. See `docs/ARCHITECTURE.md`.

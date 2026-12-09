@@ -495,6 +495,8 @@ namespace BimAzimPlugin.Core
                     return ConnectMepElements(doc, parameters);
                 case "create_electrical_circuit":
                     return CreateElectricalCircuit(doc, parameters);
+                case "scan_mep_penetration_candidates":
+                    return ScanMepElements(doc, parameters);
 
                 // ===== STRUCTURAL TOOLS =====
                 case "create_structural_beam":
