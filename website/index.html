@@ -22,7 +22,7 @@
         <span class="brand-mark">AZ</span>
         BIM-AZIM
       </a>
-      <div class="nav-links">
+      <div class="nav-links" id="nav-links">
         <a href="#showcase">Overview</a>
         <a href="#simulation">See It Work</a>
         <a href="#features">Features</a>
@@ -36,6 +36,9 @@
       <div style="display:flex; align-items:center; gap:14px;">
         <button id="theme-toggle" aria-label="Toggle theme" style="background:none;border:1px solid var(--border);border-radius:8px;width:34px;height:34px;cursor:pointer;color:var(--text);">◐</button>
         <a class="nav-cta" href="#install">Launch Console</a>
+        <button id="nav-toggle" class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </div>
   </nav>
@@ -482,29 +485,12 @@
       <p>A toolkit that bridges the gap between AI and BIM — structural steel/precast workflows in Tekla, CAD drafting in AutoCAD, modeling in SketchUp and 3ds Max, real-time visualization in Unreal, a live 3D model preview, and Office documents on demand.</p>
     </div>
     <div class="grid-3">
-      <div class="card feature-new">
-        <div class="icon">📐</div>
-        <h3>Tekla Structures Bridge <span class="pill new">NEW</span></h3>
-        <p>Connects to a running Tekla Structures session via the Tekla Open API — read/select/create/modify parts, run numbering, and export IFC, driven entirely from chat.</p>
-        <div class="tag-row"><span class="tag">Beams &amp; Columns</span><span class="tag">Contour Plates</span><span class="tag">Numbering</span><span class="tag">IFC Export</span></div>
-      </div>
-      <div class="card feature-new">
-        <div class="icon">📄</div>
-        <h3>Microsoft Office Output <span class="pill new">NEW</span></h3>
-        <p>Turn a Revit export, a Navisworks clash list, or a Tekla part schedule straight into a real Word report, Excel workbook, or PowerPoint deck — no Office install required.</p>
-        <div class="tag-row"><span class="tag">Word</span><span class="tag">Excel</span><span class="tag">PowerPoint</span></div>
-      </div>
+      <div class="grid-subhead">Core Platform</div>
       <div class="card">
         <div class="icon">🧠</div>
         <h3>Built-in AI Chat</h3>
         <p>Drive Revit, Navisworks, and Tekla models with natural language from Claude, ChatGPT, Cursor, or any MCP client.</p>
         <div class="tag-row"><span class="tag">MCP Protocol</span><span class="tag">Context-Aware</span></div>
-      </div>
-      <div class="card feature-new">
-        <div class="icon">🧱</div>
-        <h3>Cross-Engine Interference Check <span class="pill new">NEW</span></h3>
-        <p>A lightweight bounding-box clash pass inside the Tekla bridge itself — a quick sanity check on a structural model without needing a separate Navisworks seat.</p>
-        <div class="tag-row"><span class="tag">No Navisworks Required</span><span class="tag">Fast</span></div>
       </div>
       <div class="card">
         <div class="icon">🧭</div>
@@ -518,29 +504,13 @@
         <p>Every tool is a small, typed definition on both sides of the bridge — add a new one by following the existing pattern, no framework rewrite needed.</p>
         <div class="tag-row"><span class="tag">TypeScript</span><span class="tag">.NET</span><span class="tag">Ruby</span><span class="tag">Python</span></div>
       </div>
+
+      <div class="grid-subhead">Structural &amp; MEP</div>
       <div class="card feature-new">
-        <div class="icon">🔒</div>
-        <h3>License &amp; Access <span class="pill new">NEW</span></h3>
-        <p>Request a license from inside Revit, Navisworks, AutoCAD, SketchUp, or 3ds Max; a "BIM-AZIM Access" dialog in each then shows live approval status, re-checking automatically every hour.</p>
-        <div class="tag-row"><span class="tag">Google Form Backend</span><span class="tag">No DRM</span></div>
-      </div>
-      <div class="card feature-new">
-        <div class="icon">🥽</div>
-        <h3>3D Model Preview <span class="pill new">NEW</span></h3>
-        <p>A live 3D viewer right in this website's hero — orbit a sample model with no app install. Beyond the browser, Unreal Engine has real native VR (<code>unreal_play_in_vr</code>), and 3ds Max exports real glTF (<code>max_export_scene</code>) for any WebXR/AR app.</p>
-        <div class="tag-row"><span class="tag">model-viewer</span><span class="tag">Unreal VR</span><span class="tag">glTF Export</span></div>
-      </div>
-      <div class="card feature-new">
-        <div class="icon">🛰️</div>
-        <h3>ReCap Point Clouds <span class="pill new">NEW</span></h3>
-        <p>ReCap has no plugin system of its own — its point-cloud data is reached through the AutoCAD bridge instead, the same way any AutoCAD-hosted ReCap workflow actually works.</p>
-        <div class="tag-row"><span class="tag">Via AutoCAD</span><span class="tag">Point Clouds</span></div>
-      </div>
-      <div class="card feature-new">
-        <div class="icon">🌐</div>
-        <h3>Trimble Connect, Procore &amp; Speckle <span class="pill new">NEW</span></h3>
-        <p>Three more cloud-native connectors, same no-local-plugin shape as ACC: Trimble Connect (the natural CDE for Tekla-centric projects — ToDos, folders, and the file-push <code>tekla_push_to_trimble_connect</code> was waiting on), Procore (RFIs and punch items), and Speckle (the one open-source, API-first BIM interop hub — stream/commit browsing, not yet full object send/receive).</p>
-        <div class="tag-row"><span class="tag">Trimble Connect</span><span class="tag">Procore</span><span class="tag">Speckle</span><span class="tag">Open Source</span></div>
+        <div class="icon">📐</div>
+        <h3>Tekla Structures Bridge <span class="pill new">NEW</span></h3>
+        <p>Connects to a running Tekla Structures session via the Tekla Open API — read/select/create/modify parts, run numbering, and export IFC, driven entirely from chat.</p>
+        <div class="tag-row"><span class="tag">Beams &amp; Columns</span><span class="tag">Contour Plates</span><span class="tag">Numbering</span><span class="tag">IFC Export</span></div>
       </div>
       <div class="card feature-new">
         <div class="icon">🏗️</div>
@@ -549,23 +519,45 @@
         <div class="tag-row"><span class="tag">CSI OAPI</span><span class="tag">RobotOM</span><span class="tag">Late-Bound COM</span></div>
       </div>
       <div class="card feature-new">
-        <div class="icon">🧰</div>
-        <h3>MEP Discipline Coverage <span class="pill new">NEW</span></h3>
-        <p>Architecture (ArchiCAD, Vectorworks), HVAC (IES VE), electrical/low-current (ETAP, AGi32), and plumbing (EPANET, Bentley HAMMER) — each wired the way that program's own extensibility actually works: a built-in JSON port, an embedded Python console, or late-bound COM. Confidence varies by bridge — EPANET and ArchiCAD are solid, real public APIs; ETAP, AGi32, Vectorworks, and IES VE are honest best-effort guesses flagged <code>// VERIFY:</code>; Bentley HAMMER ships as a documented skeleton pending the real OpenFlows SDK.</p>
-        <div class="tag-row"><span class="tag">Architecture</span><span class="tag">HVAC</span><span class="tag">Electrical</span><span class="tag">Plumbing</span><span class="tag">Low Current</span></div>
-      </div>
-      <div class="card feature-new">
         <div class="icon">🔗</div>
         <h3>Cross-Engine Bridges <span class="pill new">NEW</span></h3>
         <p>Two tools that orchestrate <em>two</em> engines in one call instead of just forwarding to one: <code>bimazim_sync_revit_to_structural</code> reads Structural Framing/Columns geometry straight out of Revit and creates matching frames/bars in SAP2000, ETABS, SAFE, or Robot — then <code>bimazim_pull_structural_results_to_revit</code> reads analysis results back and writes them onto the original Revit elements as parameters. A real round trip, not just two engines that happen to share an AI client.</p>
         <div class="tag-row"><span class="tag">Revit</span><span class="tag">SAP2000/ETABS/SAFE</span><span class="tag">Robot</span><span class="tag">Round Trip</span></div>
       </div>
       <div class="card feature-new">
+        <div class="icon">🧱</div>
+        <h3>Cross-Engine Interference Check <span class="pill new">NEW</span></h3>
+        <p>A lightweight bounding-box clash pass inside the Tekla bridge itself — a quick sanity check on a structural model without needing a separate Navisworks seat.</p>
+        <div class="tag-row"><span class="tag">No Navisworks Required</span><span class="tag">Fast</span></div>
+      </div>
+      <div class="card feature-new">
+        <div class="icon">🧰</div>
+        <h3>MEP Discipline Coverage <span class="pill new">NEW</span></h3>
+        <p>Architecture (ArchiCAD, Vectorworks), HVAC (IES VE), electrical/low-current (ETAP, AGi32), and plumbing (EPANET, Bentley HAMMER) — each wired the way that program's own extensibility actually works: a built-in JSON port, an embedded Python console, or late-bound COM. Confidence varies by bridge — EPANET and ArchiCAD are solid, real public APIs; ETAP, AGi32, Vectorworks, and IES VE are honest best-effort guesses flagged <code>// VERIFY:</code>; Bentley HAMMER ships as a documented skeleton pending the real OpenFlows SDK.</p>
+        <div class="tag-row"><span class="tag">Architecture</span><span class="tag">HVAC</span><span class="tag">Electrical</span><span class="tag">Plumbing</span><span class="tag">Low Current</span></div>
+      </div>
+
+      <div class="grid-subhead">Cloud &amp; Coordination</div>
+      <div class="card feature-new">
         <div class="icon">🗂️</div>
         <h3>Autodesk Construction Cloud <span class="pill new">NEW</span></h3>
         <p>Every other engine here reaches desktop software. This one reaches where BIM departments actually coordinate day-to-day: list hubs/projects/folders, browse documents, and create or update issues straight from chat — no local plugin, a direct connection to Autodesk Platform Services' public REST API.</p>
         <div class="tag-row"><span class="tag">Issues</span><span class="tag">Data Management</span><span class="tag">Cloud API</span><span class="tag">BIM Coordination</span></div>
       </div>
+      <div class="card feature-new">
+        <div class="icon">🌐</div>
+        <h3>Trimble Connect, Procore &amp; Speckle <span class="pill new">NEW</span></h3>
+        <p>Three more cloud-native connectors, same no-local-plugin shape as ACC: Trimble Connect (the natural CDE for Tekla-centric projects — ToDos, folders, and the file-push <code>tekla_push_to_trimble_connect</code> was waiting on), Procore (RFIs and punch items), and Speckle (the one open-source, API-first BIM interop hub — stream/commit browsing, not yet full object send/receive).</p>
+        <div class="tag-row"><span class="tag">Trimble Connect</span><span class="tag">Procore</span><span class="tag">Speckle</span><span class="tag">Open Source</span></div>
+      </div>
+      <div class="card feature-new">
+        <div class="icon">🔒</div>
+        <h3>License &amp; Access <span class="pill new">NEW</span></h3>
+        <p>Request a license from inside Revit, Navisworks, AutoCAD, SketchUp, or 3ds Max; a "BIM-AZIM Access" dialog in each then shows live approval status, re-checking automatically every hour.</p>
+        <div class="tag-row"><span class="tag">Google Form Backend</span><span class="tag">No DRM</span></div>
+      </div>
+
+      <div class="grid-subhead">Reliability &amp; Output</div>
       <div class="card feature-new">
         <div class="icon">🧾</div>
         <h3>Audit Trail &amp; Dry-Run <span class="pill new">NEW</span></h3>
@@ -584,6 +576,26 @@
         <p><code>bimazim_price_schedule</code> pairs a quantity list from any engine's schedule export with a unit-rate table, matching by exact or fuzzy name, and returns a priced bill of quantities — flagging anything in the takeoff that didn't match a rate. Hand the result to <code>office_create_excel_workbook</code> for a real priced BOQ file.</p>
         <div class="tag-row"><span class="tag">BOQ</span><span class="tag">Cost</span><span class="tag">Pure Computation</span></div>
       </div>
+      <div class="card feature-new">
+        <div class="icon">📄</div>
+        <h3>Microsoft Office Output <span class="pill new">NEW</span></h3>
+        <p>Turn a Revit export, a Navisworks clash list, or a Tekla part schedule straight into a real Word report, Excel workbook, or PowerPoint deck — no Office install required.</p>
+        <div class="tag-row"><span class="tag">Word</span><span class="tag">Excel</span><span class="tag">PowerPoint</span></div>
+      </div>
+      <div class="card feature-new">
+        <div class="icon">🥽</div>
+        <h3>3D Model Preview <span class="pill new">NEW</span></h3>
+        <p>A live 3D viewer right in this website's hero — orbit a sample model with no app install. Beyond the browser, Unreal Engine has real native VR (<code>unreal_play_in_vr</code>), and 3ds Max exports real glTF (<code>max_export_scene</code>) for any WebXR/AR app.</p>
+        <div class="tag-row"><span class="tag">model-viewer</span><span class="tag">Unreal VR</span><span class="tag">glTF Export</span></div>
+      </div>
+      <div class="card feature-new">
+        <div class="icon">🛰️</div>
+        <h3>ReCap Point Clouds <span class="pill new">NEW</span></h3>
+        <p>ReCap has no plugin system of its own — its point-cloud data is reached through the AutoCAD bridge instead, the same way any AutoCAD-hosted ReCap workflow actually works.</p>
+        <div class="tag-row"><span class="tag">Via AutoCAD</span><span class="tag">Point Clouds</span></div>
+      </div>
+
+      <div class="grid-subhead">What's Next</div>
       <div class="card">
         <div class="icon">🤖</div>
         <h3>BIM AI Robot <span class="pill roadmap">ROADMAP</span></h3>
