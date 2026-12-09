@@ -6,7 +6,7 @@ AI-powered automation for **Autodesk Revit**, **Navisworks Manage**, **Tekla Str
 **Unreal Engine**, **AutoCAD**, **SketchUp**, **3ds Max**, **SAP2000**, **ETABS**, **SAFE**,
 **Robot Structural Analysis**, **ETAP**, **EPANET**, **IES VE**, **ArchiCAD**, **Vectorworks**,
 **AGi32**, **Bentley HAMMER**, **Autodesk Construction Cloud**, **Trimble Connect**, **Procore**,
-**Speckle**, **ReCap** (via AutoCAD), and **Microsoft Office** (Word/Excel/PowerPoint) — 562 MCP
+**Speckle**, **ReCap** (via AutoCAD), and **Microsoft Office** (Word/Excel/PowerPoint) — 566 MCP
 tools spanning architecture, structural, HVAC, plumbing, electrical, low-current, and BIM
 coordination, driven from Claude, ChatGPT, Gemini, Cursor, or any MCP-compatible client.
 
@@ -92,8 +92,8 @@ Real, verified, building code — not a scaffold. Revit (2024/2026 bands), Navis
 (2020/2024/2027), and AutoCAD (2026) plugins build with 0 errors; the CSI bridge
 (SAP2000/ETABS/SAFE), the Robot bridge, the ETAP bridge, and the AGi32 bridge all build with 0
 errors via late-bound COM, with none of those products installed in this environment; the EPANET
-bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 500
-tools registered under unique names (plus Unreal's own separate ~62-tool server — 562 total across
+bridge and the IES VE/Vectorworks scripts byte-compile clean; the server starts clean with all 504
+tools registered under unique names (plus Unreal's own separate ~62-tool server — 566 total across
 both, all shown on the website's live Tool Catalog). Every tool was also call-tested live against a
 running server (no real engine attached) to confirm clean, graceful error handling rather than
 crashes. The four `office_*` tools generate real `.docx`/`.xlsx`/`.pptx` files directly (no
@@ -134,12 +134,19 @@ honestly rather than hidden:
   the lowest of any integration in this project (GraphQL schema fields, not COM or REST paths).
   `trimble_push_model_version` is an honest non-implementation rather than a guess, and Speckle
   only covers stream/commit browsing, not genuine object send/receive.
-- **Audit logging, `dryRun`, and `bimazim_diagnose`** make the other ~500 tools safer to operate
+- **Audit logging, `dryRun`, and `bimazim_diagnose`** make the other ~504 tools safer to operate
   without adding engine coverage: every tool call is appended to a local `audit.log`; the
   highest-risk writes (cross-engine structural sync, ACC/Procore/Speckle creates) accept
   `dryRun: true`; `bimazim_diagnose` turns 19+ separate connection errors into one punch list with
   a concrete next step per unreachable engine. See `docs/ARCHITECTURE.md`'s "Reliability tools"
   section.
+- **Four new Navisworks clash-coordination tools** (`navis_group_clashes`,
+  `navis_bulk_update_clash_tests`, `navis_auto_update_clashes`, `navis_clash_matrix`) — modeled on
+  [Clashtrix](https://clashtrix.com), a commercial Navisworks add-in, after a feature-parity study.
+  Pure orchestration over existing `navis_*` tools, plus an upstream enrichment to
+  `navis_get_clash_results` (now returns the two clashing items and a location point, not just
+  status/distance). See `docs/ARCHITECTURE.md`'s "Clash-coordination workflow tools" section for
+  what was and wasn't ported, and why.
 - **ReCap has no plugin/scripting surface of its own** — "integrating" with it means reading
   point-cloud data through the AutoCAD bridge instead (`recap_list_point_clouds`), since that's the
   only way its SDK is actually meant to be used. See `docs/ARCHITECTURE.md`.

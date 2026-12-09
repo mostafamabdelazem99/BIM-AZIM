@@ -96,6 +96,12 @@ namespace BimAzimNavisPlugin.Core
                 ["isHidden"] = item.IsHidden,
             };
             if (item.InstanceGuid != Guid.Empty) o["instanceGuid"] = item.InstanceGuid.ToString();
+            try
+            {
+                var srcName = item.Model?.RootItem?.DisplayName;
+                if (!string.IsNullOrWhiteSpace(srcName)) o["sourceModel"] = srcName;
+            }
+            catch { }
             var rid = PropText(item, "Element", "Id");
             if (rid == "") rid = PropText(item, "Element ID", "Value");
             if (rid != "") o["revitElementId"] = rid;
@@ -271,13 +277,62 @@ namespace BimAzimNavisPlugin.Core
 
         private static JObject ResultJson(ClashResult r)
         {
-            return new JObject
+            var o = new JObject
             {
                 ["id"] = r.Guid.ToString(),
                 ["name"] = r.DisplayName ?? "",
                 ["status"] = r.Status.ToString(),
                 ["distance"] = r.Distance,
                 ["description"] = r.Description ?? "",
+                ["assignedTo"] = ResultAssignedToText(r),
+                ["approvedBy"] = ResultApprovedByText(r),
+            };
+            try { if (r.Item1 != null) o["item1"] = ItemJson(r.Item1); } catch { }
+            try { if (r.Item2 != null) o["item2"] = ItemJson(r.Item2); } catch { }
+            var loc = ClashLocationJson(r);
+            if (loc != null) o["location"] = loc;
+            return o;
+        }
+
+        /// <summary>
+        /// Center point of the clash, for spatial grouping/rules: Clash Detective's own
+        /// ViewBounds, else the clash's BoundingBox, else the box around the two items.
+        /// Null if none of those are available.
+        /// </summary>
+        private static JObject? ClashLocationJson(ClashResult r)
+        {
+            try
+            {
+                var vb = r.ViewBounds;
+                if (vb != null && !vb.IsEmpty) return BoxCenterJson(vb);
+            }
+            catch { }
+            try
+            {
+                var bb = r.BoundingBox;
+                if (bb != null && !bb.IsEmpty) return BoxCenterJson(bb);
+            }
+            catch { }
+            try
+            {
+                var items = new List<ModelItem>();
+                if (r.Item1 != null) items.Add(r.Item1);
+                if (r.Item2 != null) items.Add(r.Item2);
+                if (items.Count > 0) return BoxCenterJson(ItemsBox(items));
+            }
+            catch { }
+            return null;
+        }
+
+        private static JObject BoxCenterJson(BoundingBox3D box)
+        {
+            var min = box.Min;
+            var max = box.Max;
+            return new JObject
+            {
+                ["x"] = (min.X + max.X) / 2.0,
+                ["y"] = (min.Y + max.Y) / 2.0,
+                ["z"] = (min.Z + max.Z) / 2.0,
             };
         }
 

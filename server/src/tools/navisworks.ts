@@ -148,7 +148,7 @@ export const navisworksTools = [
 
   defineTool({
     name: "navis_get_clash_results",
-    description: "Get clash results for a test (up to limit). Each result includes IDs, status, distance, and involved ModelItems.",
+    description: "Get clash results for a test (up to limit). Each result includes id, status, distance, description, assignedTo, approvedBy, the two involved ModelItems (item1/item2, each with displayId/class/revitCategory/sourceModel), and a location {x,y,z} center point (from Clash Detective's ViewBounds, falling back to the clash's BoundingBox or the two items' combined box).",
     inputShape: {
       test: z.string().describe("Clash test name or GUID"),
       limit: z.number().optional().describe("Max results (default 100)"),

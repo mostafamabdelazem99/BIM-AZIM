@@ -59,6 +59,26 @@ namespace BimAzimNavisPlugin.Core
 #endif
         }
 
+        /// <summary>Display text of a clash result's AssignedTo ("" if unset) — string pre-2026, Assignee 2026+.</summary>
+        private static string ResultAssignedToText(ClashResult r)
+        {
+#if NAVIS_ASSIGNEE
+            return r.AssignedTo?.DisplayName ?? "";
+#else
+            return r.AssignedTo ?? "";
+#endif
+        }
+
+        /// <summary>Display text of a clash result's ApprovedBy ("" if unset) — string pre-2026, Assignee 2026+.</summary>
+        private static string ResultApprovedByText(ClashResult r)
+        {
+#if NAVIS_ASSIGNEE
+            return r.ApprovedBy?.DisplayName ?? "";
+#else
+            return r.ApprovedBy ?? "";
+#endif
+        }
+
         // ── comments ──
 
         private static string CommentAuthor(Comment c)

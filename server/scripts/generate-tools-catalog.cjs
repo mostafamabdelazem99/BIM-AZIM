@@ -94,6 +94,7 @@ for (const [file, engine] of DEFINE_TOOL_FILES) {
 }
 catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "office.ts"), "office", '"'));
 catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "bridges.ts"), "bridges", '"'));
+catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "navis-clashtrix.ts"), "navisworks", '"'));
 catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "qto.ts"), "qto", '"'));
 catalog.push(...extractServerTool(path.join(ROOT, "server", "src", "tools", "diagnose.ts"), "diagnose", '"'));
 catalog.push(...extractServerTool(path.join(ROOT, "unreal", "server", "src", "index.js"), "unreal", "'"));

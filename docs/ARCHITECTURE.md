@@ -113,7 +113,7 @@ OpenCode, or (best-effort) DeepSeek Harness — `install.ps1` registers both BIM
 whichever of these it finds (see `server/scripts/configure-bimazim.cjs`).
 
 ### 2. BIM-AZIM MCP Server (`server/`)
-Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 500 tools
+Node.js + TypeScript, built on `@modelcontextprotocol/sdk`. One process registers all 504 tools
 across Revit (`revit_*`), Navisworks (`navis_*`), Tekla (`tekla_*`), AutoCAD (`autocad_*` +
 `recap_*`), SketchUp (`sketchup_*`), 3ds Max (`max_*`), SAP2000 (`sap2000_*`), ETABS (`etabs_*`),
 SAFE (`safe_*`), Robot Structural Analysis (`robot_*`), and Microsoft Office (`office_*`) — unlike
@@ -153,7 +153,7 @@ operations, the C++ bridge for the rest).
 | Engine | Tools | Status |
 |---|---|---|
 | Revit | 211 (across `revit.ts`, `revit-ai.ts`, `revit-integrations.ts`, `revit-documentation.ts`) | Plugin builds clean (0 errors, RevitVersion 2024 & 2026 verified). Includes `revit_get_structural_framing_geometry`, added for the cross-engine bridge tools below |
-| Navisworks | 65 (across `navisworks.ts`, `navis-ai.ts`, `navis-dashboard.ts`) | Plugin builds clean (0 errors, NavisYear 2020/2024/2027 verified). 7 dashboard tools reach a plugin feature that's stubbed — see below |
+| Navisworks | 69 (across `navisworks.ts`, `navis-ai.ts`, `navis-dashboard.ts`, `navis-clashtrix.ts`) | Plugin builds clean (0 errors, NavisYear 2023/2026/2027 verified for the 4 new Clashtrix-style tools). 7 dashboard tools reach a plugin feature that's stubbed — see below |
 | Tekla | 14 | Bridge code written against the Open API from documentation alone — **unverified on real hardware**, every uncertain call flagged `// VERIFY:` |
 | Unreal | 62 (separate server) | Node server verified (71/71 tests pass); the C++ editor plugin is **unverified** — no local Unreal Engine available |
 | AutoCAD | 26 (`autocad.ts`, incl. 1 `recap_*` tool, 2 `autocad_electrical_*` tools, and 3 new drafting tools — mtext/hatch/dimension) | Plugin builds clean against the real `AutoCAD.NET` package (0 errors) — but **unverified against a live AutoCAD session**, no local install available. The electrical tools read plain BlockReference/attribute data using Autodesk's stock Electrical symbol-library tag names (TAG1/2, DESC1-3, CAT/MFG/RATING1) rather than the proprietary WD_API, which needs a real AutoCAD Electrical install just to reference |
@@ -230,7 +230,7 @@ class with its own env-var token, registered the same way:
 
 ## Reliability tools: audit log, dry-run, `bimazim_diagnose` (`server/src/audit-log.ts`, `server/src/tools/diagnose.ts`)
 
-Three additions aimed at making the other ~500 tools safer and more observable to operate, not new
+Three additions aimed at making the other ~504 tools safer and more observable to operate, not new
 engine coverage:
 
 - **Audit log** — every tool call (bridge-based or handwritten) is appended as one JSON line to
@@ -242,7 +242,7 @@ engine coverage:
   Local, append-only, never sent anywhere — answers "which AI action touched this model and when."
 - **`dryRun`** — added to the highest-risk write tools first (the cross-engine structural bridge,
   ACC/create_issue+update_issue_status, the Trimble/Procore/Speckle create tools), not retrofitted
-  across the full ~500-tool surface in one pass — that would mean touching mutating methods across
+  across the full ~504-tool surface in one pass — that would mean touching mutating methods across
   eight languages without being able to verify each one against a real engine, which isn't
   something to rush. When `dryRun: true`, the tool still does every read it needs (e.g. reading
   Revit geometry) but returns what it *would* write instead of calling the real create/update.
@@ -321,6 +321,46 @@ returns a priced bill of quantities with unmatched items flagged and totals grou
 Deliberately doesn't write a file itself — hand its output to `office_create_excel_workbook` for a
 real priced BOQ. Keeping this as one clear responsibility (join + multiply + sum) rather than
 folding file-writing in as well.
+
+## Clash-coordination workflow tools (`server/src/tools/navis-clashtrix.ts`)
+
+Four `navis_*` tools modeled on [Clashtrix](https://clashtrix.com), a well-known commercial
+Navisworks add-in — Clashtrix is Navisworks-only by its own listing ("Works with Navisworks Manage
+2019-2027"), so these were built as Navisworks tools, not Revit ones, even though the feature
+request that prompted them said "Revit."
+
+- **`navis_group_clashes`** — clusters clash results by spatial proximity (finds high-density clash
+  zones) or by the pair of element types/categories involved. Pure read: no model/test changes.
+- **`navis_bulk_update_clash_tests`** — applies tolerance/testType/mergeComposites to many clash
+  tests in one call, looping `navis_update_clash_test`.
+- **`navis_auto_update_clashes`** — rule-based triage: define `when` conditions (distance, clash
+  height, element type/category, or a property match) and a `then` action (status/assignedTo/
+  approvedBy/comment); first matching rule wins per clash. Defaults to `dryRun: true`.
+- **`navis_clash_matrix`** — exports a real colored `.xlsx` discipline cross-tab plus a per-test
+  status summary, built directly with ExcelJS (not through `office_create_excel_workbook`, which has
+  no per-cell coloring).
+
+All four are pure server-side orchestration over the *existing* `navis_*` bridge tools
+(`navis_get_clash_results`, `navis_set_clash_status`, `navis_edit_clash_results`,
+`navis_update_clash_test`, `navis_get_item_properties`) — no new Navisworks plugin C# was needed for
+the orchestration itself. One upstream plugin change *was* needed: `navis_get_clash_results`
+previously returned only `{id, name, status, distance, description}` per result — none of the four
+tools above work without knowing *which two items* clashed or *where* — so `ResultJson` in
+`NavisCommandExecutor.cs` now also returns `assignedTo`, `approvedBy`, `item1`/`item2` (each with
+`displayId`/`class`/`revitCategory`/`sourceModel`), and a `location {x,y,z}` center point (from
+Clash Detective's `ViewBounds`, falling back to the clash's `BoundingBox`, then the two items'
+combined box). Built clean for Navisworks 2023/2026/2027 (the `AssignedTo`/`ApprovedBy` read-back
+needed the same `NAVIS_ASSIGNEE` conditional as the existing write side in `NavisCompat.cs`) but not
+yet exercised against a live clash-heavy model — treat it with the same caution as anything else in
+this file flagged `// VERIFY:` in spirit, even where the comment itself isn't literally present.
+
+Two Clashtrix features were deliberately **not** built:
+- **"Annotate Pro"** is a continuous mouse-hover property readout inside the Navisworks viewport — an
+  MCP tool call is request/response, so there's no way to replicate a hover-driven live UI. The real
+  equivalent that already existed before this: `navis_get_item_properties` (query, not hover).
+- **"Test Sets Builder"** (CSV → bulk selection sets + clash tests, combining multiple categories
+  into one set) needs `navis_create_search_set` to support OR'd conditions; today it only supports
+  AND. Flagged as follow-up work rather than shipped half-right.
 
 ## Testing & CI (`server/scripts/{smoke-test,mock-bridge,integration-test}.cjs`, `.github/workflows/ci.yml`)
 
