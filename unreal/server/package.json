@@ -1,6 +1,6 @@
 {
   "name": "bim-azim-unreal",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "description": "BIM-AZIM Unreal — MCP server for Unreal Engine",
   "main": "src/index.js",
   "scripts": {
