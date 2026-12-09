@@ -73,7 +73,7 @@
     </div>
 
     <div class="stat-strip">
-      <div class="stat"><div class="num" data-count="562">0</div><div class="label">MCP Tools</div></div>
+      <div class="stat"><div class="num" data-count="566">0</div><div class="label">MCP Tools</div></div>
       <div class="stat"><div class="num" data-count="22">0</div><div class="label">BIM &amp; CAD Engines</div></div>
       <div class="stat"><div class="num" data-count="10">0</div><div class="label">AI Clients Supported</div></div>
       <div class="stat"><div class="num">MIT</div><div class="label">License</div></div>
@@ -260,7 +260,7 @@
 
         <div class="scene" data-scene="1">
           <div class="scene-visual count-visual">
-            <div class="big-count" data-target="562">0</div>
+            <div class="big-count" data-target="566">0</div>
             <div class="count-chips">
               <span class="tag">Create</span><span class="tag">Edit</span><span class="tag">Read</span>
               <span class="tag">Clash</span><span class="tag">Export</span><span class="tag">AI Chat</span>
@@ -269,7 +269,7 @@
             </div>
           </div>
           <div class="scene-copy">
-            <h3>562 real MCP tools</h3>
+            <h3>566 real MCP tools</h3>
             <p>Not a demo catalog — every tool here maps to an actual command a real plugin dispatcher implements (or, for Word/Excel/PowerPoint, a real document generator), verified against building source.</p>
           </div>
         </div>
@@ -531,6 +531,12 @@
         <div class="tag-row"><span class="tag">No Navisworks Required</span><span class="tag">Fast</span></div>
       </div>
       <div class="card feature-new">
+        <div class="icon">🧩</div>
+        <h3>Clash Coordination Toolkit <span class="pill new">NEW</span></h3>
+        <p>Four Navisworks tools modeled on Clashtrix, a well-known commercial add-in: <code>navis_group_clashes</code> (location or type clustering, finds high-density zones), <code>navis_bulk_update_clash_tests</code>, <code>navis_auto_update_clashes</code> (rule-based triage, dry-run by default), and <code>navis_clash_matrix</code> (a real colored Excel discipline cross-tab). Built on an enriched <code>navis_get_clash_results</code> that now returns the two clashing items and a location point.</p>
+        <div class="tag-row"><span class="tag">Group Clashes</span><span class="tag">Bulk Actions</span><span class="tag">Auto Triage</span><span class="tag">Discipline Matrix</span></div>
+      </div>
+      <div class="card feature-new">
         <div class="icon">🧰</div>
         <h3>MEP Discipline Coverage <span class="pill new">NEW</span></h3>
         <p>Architecture (ArchiCAD, Vectorworks), HVAC (IES VE), electrical/low-current (ETAP, AGi32), and plumbing (EPANET, Bentley HAMMER) — each wired the way that program's own extensibility actually works: a built-in JSON port, an embedded Python console, or late-bound COM. Confidence varies by bridge — EPANET and ArchiCAD are solid, real public APIs; ETAP, AGi32, Vectorworks, and IES VE are honest best-effort guesses flagged <code>// VERIFY:</code>; Bentley HAMMER ships as a documented skeleton pending the real OpenFlows SDK.</p>
@@ -599,7 +605,7 @@
       <div class="card">
         <div class="icon">🤖</div>
         <h3>BIM AI Robot <span class="pill roadmap">ROADMAP</span></h3>
-        <p>A multi-agent layer going on top of the 562 tools on this page — seven role profiles, free navigation inside connected models, and tiered autonomy gated by the audit log and dry-run tools already shipping today. <a href="#ai-robot">See the full plan ↓</a></p>
+        <p>A multi-agent layer going on top of the 566 tools on this page — seven role profiles, free navigation inside connected models, and tiered autonomy gated by the audit log and dry-run tools already shipping today. <a href="#ai-robot">See the full plan ↓</a></p>
         <div class="tag-row"><span class="tag">Multi-Agent</span><span class="tag">Role-Based</span><span class="tag">Tiered Autonomy</span><span class="tag">Planning Stage</span></div>
       </div>
     </div>
@@ -609,7 +615,7 @@
     <div class="section-head">
       <div class="eyebrow">In Planning — Not Shipped Yet</div>
       <h2>The BIM AI Robot</h2>
-      <p>A reasoning layer on top of the engine layer above — it decides which of the 562 existing tools to call, in what order, and why. No new engine integrations, no duplicated tools: the robot orchestrates what BIM-AZIM already connects to. Full detail lives in <code>docs/AI_BIM_ROBOT_PLAN.md</code> in the repo.</p>
+      <p>A reasoning layer on top of the engine layer above — it decides which of the 566 existing tools to call, in what order, and why. No new engine integrations, no duplicated tools: the robot orchestrates what BIM-AZIM already connects to. Full detail lives in <code>docs/AI_BIM_ROBOT_PLAN.md</code> in the repo.</p>
     </div>
 
     <div class="section-head" style="margin-bottom: 18px;">
@@ -681,7 +687,7 @@
       </div>
       <div class="arch-arrow">↓ unchanged, existing MCP tools</div>
       <div class="arch-node">
-        <strong>The 562 BIM-AZIM tools above — unchanged</strong>
+        <strong>The 566 BIM-AZIM tools above — unchanged</strong>
         <span>server/src/tools/*.ts — this plan adds zero new engine tools</span>
       </div>
     </div>
@@ -726,7 +732,7 @@
     <div class="section-head">
       <div class="eyebrow">Tool Catalog</div>
       <h2>Every MCP tool, by engine</h2>
-      <p>Not a sample — the complete, real catalog: <strong id="tools-total-count">562</strong> tools, read straight out of <code>server/src/tools/</code> and <code>unreal/server/src/index.js</code> (Unreal runs as its own separate MCP server — see <code>docs/ARCHITECTURE.md</code>). Search across the current tab, or switch engines.</p>
+      <p>Not a sample — the complete, real catalog: <strong id="tools-total-count">566</strong> tools, read straight out of <code>server/src/tools/</code> and <code>unreal/server/src/index.js</code> (Unreal runs as its own separate MCP server — see <code>docs/ARCHITECTURE.md</code>). Search across the current tab, or switch engines.</p>
     </div>
 
     <div class="tools-search-row">
