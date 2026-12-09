@@ -16,6 +16,29 @@
   }
 })();
 
+// Mobile nav: the nav-links row has nowhere to go under 860px, so a hamburger toggles it open
+// as a dropdown instead. Closes on link click, outside click, Escape, or resize back to desktop.
+(function () {
+  const toggle = document.getElementById("nav-toggle");
+  const links = document.getElementById("nav-links");
+  if (!toggle || !links) return;
+
+  function setOpen(open) {
+    links.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+
+  toggle.addEventListener("click", () => setOpen(!links.classList.contains("is-open")));
+  links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("click", (e) => {
+    if (links.classList.contains("is-open") && !links.contains(e.target) && e.target !== toggle && !toggle.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+  window.addEventListener("resize", () => { if (window.innerWidth > 860) setOpen(false); });
+})();
+
 // Tools section: fetch the real, complete catalog (generated straight from server/src/tools/
 // and unreal/server/src/index.js — see docs/ARCHITECTURE.md) and render every tab/panel/row from
 // it, with a live search box. Nothing here is a hand-written sample.
