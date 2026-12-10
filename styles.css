@@ -186,6 +186,16 @@ a { color: inherit; }
   mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
 }
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    radial-gradient(640px 360px at 18% 8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(560px 320px at 85% 18%, color-mix(in srgb, var(--tekla-accent) 12%, transparent), transparent 70%);
+  pointer-events: none;
+}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -593,10 +603,12 @@ section { padding: 76px 0; }
 }
 .card .icon {
   width: 40px; height: 40px; border-radius: 4px;
-  display: grid; place-items: center; font-size: 18px;
+  display: grid; place-items: center;
   background: var(--accent-soft); margin-bottom: 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  color: var(--accent-bright);
 }
+.card .icon svg { width: 21px; height: 21px; }
 .card h3 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; text-transform: none; }
 .card p { margin: 0 0 12px; color: var(--text-dim); font-size: 13.5px; }
 .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
