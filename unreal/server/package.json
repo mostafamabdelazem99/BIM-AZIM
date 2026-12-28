@@ -14,8 +14,14 @@
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.3.6"
+  },
+  "overrides": {
+    "@modelcontextprotocol/sdk": {
+      "cross-spawn": "^7.1.1",
+      "hono": "^4.13.26"
+    }
   },
   "devDependencies": {
     "esbuild": "^0.25.12",
