@@ -67,7 +67,7 @@ export const revitAiTools = [
     name: "revit_ai_analyze_model",
     description: "Use AI to analyze Revit model data and provide insights, issues, and recommendations.",
     inputShape: {
-      modelData: z.record(z.unknown()).describe("Model data to analyze (from get_model_statistics or audit_model)"),
+      modelData: z.record(z.string(), z.unknown()).describe("Model data to analyze (from get_model_statistics or audit_model)"),
     },
     bridgeToolName: "ai_analyze_model",
   }),

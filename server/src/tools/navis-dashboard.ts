@@ -45,7 +45,7 @@ export const navisDashboardTools = [
       name: z.string().optional().describe("Dashboard name (default: 'Default Dashboard' / 'Custom Dashboard', made unique)"),
       description: z.string().optional(),
       template: z.enum(["default", "blank"]).default("default").describe("Starting point. Ignored when config is given."),
-      config: z.record(z.unknown()).optional().describe("Full dashboard config JSON (same shape as navis_dashboard_get returns)"),
+      config: z.record(z.string(), z.unknown()).optional().describe("Full dashboard config JSON (same shape as navis_dashboard_get returns)"),
     },
     bridgeToolName: "navis_dashboard_create",
   }),
@@ -55,7 +55,7 @@ export const navisDashboardTools = [
     description: "Save an edited dashboard config: overwrite it, or saveAsCopy=true to keep the original and save a new dashboard. Get the current config with navis_dashboard_get first and send the whole object back.",
     inputShape: {
       dashboard: z.string().describe("Dashboard id or name (from navis_dashboard_list)"),
-      config: z.record(z.unknown()).describe("The full edited config JSON"),
+      config: z.record(z.string(), z.unknown()).describe("The full edited config JSON"),
       saveAsCopy: z.boolean().default(false).describe("Save as a new dashboard instead of overwriting"),
       newName: z.string().optional().describe("Name of the copy (with saveAsCopy)"),
     },

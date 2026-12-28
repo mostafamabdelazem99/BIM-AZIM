@@ -1129,7 +1129,7 @@ export const revitTools = [
       standardsUrl: z.string().url().optional().describe(
         "URL to load a standards JSON file from (e.g., raw GitHub URL). Fetched with 10s timeout."
       ),
-      standards: z.record(z.unknown()).optional().describe(
+      standards: z.record(z.string(), z.unknown()).optional().describe(
         "Inline standards object; overrides standardsPath and standardsUrl"
       ),
       fix: z.boolean().optional().describe(
@@ -1835,10 +1835,10 @@ export const revitTools = [
       bepVersion: z.string().optional().describe("BEP version (default: 1.0)"),
       midpVersion: z.string().optional().describe("MIDP version (default: 1.0)"),
       categories: z.array(z.string()).optional().describe("Categories to audit"),
-      requiredParameters: z.record(z.array(z.string())).optional().describe(
+      requiredParameters: z.record(z.string(), z.array(z.string())).optional().describe(
         "Required parameters per category, e.g. { Walls: ['Mark','Fire Rating'] }"
       ),
-      namingConventions: z.record(z.string()).optional().describe(
+      namingConventions: z.record(z.string(), z.string()).optional().describe(
         "Regex patterns for naming, e.g. { families: '^[A-Z]{3}_.*$' }"
       ),
     },

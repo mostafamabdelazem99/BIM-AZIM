@@ -146,7 +146,7 @@ export const revitIntegrationTools = [
       databaseId: z.string().describe("The Notion database ID (32-char hex, from the database URL)"),
       category: z.string().describe("Revit category to export, e.g. 'Doors', 'Rooms', 'Walls'"),
       includeParameters: z.boolean().default(true).describe("Include all element parameters"),
-      fieldMapping: z.record(z.unknown()).optional().describe('Optional mapping: { "Notion Property Name": "revit_field_name" }. If omitted, fields are auto-mapped by name.'),
+      fieldMapping: z.record(z.string(), z.unknown()).optional().describe('Optional mapping: { "Notion Property Name": "revit_field_name" }. If omitted, fields are auto-mapped by name.'),
     },
     bridgeToolName: "export_to_notion",
   }),

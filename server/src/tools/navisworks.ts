@@ -507,7 +507,7 @@ export const navisworksTools = [
     inputShape: {
       displayIds: ids,
       tabName: z.string().optional().describe("Default 'BIM-Bot'"),
-      properties: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+      properties: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
       remove: z.boolean().optional(),
     },
     bridgeToolName: "navis_set_user_properties",
