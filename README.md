@@ -6,9 +6,10 @@ AI-powered automation for **Autodesk Revit**, **Navisworks Manage**, **Tekla Str
 **Unreal Engine**, **AutoCAD**, **SketchUp**, **3ds Max**, **SAP2000**, **ETABS**, **SAFE**,
 **Robot Structural Analysis**, **ETAP**, **EPANET**, **IES VE**, **ArchiCAD**, **Vectorworks**,
 **AGi32**, **Bentley HAMMER**, **Autodesk Construction Cloud**, **Trimble Connect**, **Procore**,
-**Speckle**, **ReCap** (via AutoCAD), and **Microsoft Office** (Word/Excel/PowerPoint) — 567 MCP
-tools spanning architecture, structural, HVAC, plumbing, electrical, low-current, and BIM
-coordination, driven from Claude, ChatGPT, Gemini, Cursor, or any MCP-compatible client.
+**Speckle**, **Primavera P6**, **ReCap** (via AutoCAD), and **Microsoft Office** (Word/Excel/
+PowerPoint) — 572 MCP tools spanning architecture, structural, HVAC, plumbing, electrical,
+low-current, project scheduling, and BIM coordination, driven from Claude, ChatGPT, Gemini,
+Cursor, or any MCP-compatible client.
 
 Revit and Navisworks support is ported and rebranded from the open-source
 [BIM-Bot](https://github.com/HassanElmathary/BIM-Bot) (MIT licensed) — real, building add-ins, not
@@ -154,6 +155,13 @@ honestly rather than hidden:
   plugin has never had — every existing "clash" check here is bounding-box only), calculating and
   creating the opening, and tracking it across rescans — is scoped in `docs/BUILDERS_WORK_PLAN.md`
   but not yet built.
+- **Primavera P6 is a file bridge, not a live connection** — P6 Professional has no automation API
+  at all, so `primavera.ts` parses the `.xer` file format P6 exports instead (real, documented,
+  stable for over a decade; verified against a hand-built sample file). `bimazim_sync_schedule_to_
+  timeliner` is the cross-engine part: it pushes P6 activities into Navisworks TimeLiner using the
+  TimeLiner tools that already worked. One-directional (P6 → Navisworks); P6 EPPM's REST API and
+  writing a `.xer` back out are flagged as real follow-up, not silently skipped. See
+  `docs/ARCHITECTURE.md`'s "Primavera P6" section.
 - **ReCap has no plugin/scripting surface of its own** — "integrating" with it means reading
   point-cloud data through the AutoCAD bridge instead (`recap_list_point_clouds`), since that's the
   only way its SDK is actually meant to be used. See `docs/ARCHITECTURE.md`.

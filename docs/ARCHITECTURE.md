@@ -1,6 +1,6 @@
 # BIM-AZIM Architecture
 
-## Twenty-two engines, four transport models, five languages
+## Twenty-three engines, five transport models, five languages
 
 Revit, Navisworks Manage, and AutoCAD only expose their object models to code running **inside
 their own process** (an `IExternalApplication`/`IExtensionApplication` add-in, or an
@@ -102,6 +102,7 @@ to build against here — see the `// VERIFY:` comment in
 | AGi32 | n/a | 8105 |
 | Bentley HAMMER | n/a | 8106 |
 | Autodesk Construction Cloud | n/a | none — cloud REST API, no local bridge |
+| Primavera P6 | n/a | none — file bridge (XER export/import), no live process to connect to |
 | ArchiCAD | n/a | 19723 (ArchiCAD's own default, not ours) |
 | Unreal bridge plugin | 30011 | **30012** |
 
@@ -174,6 +175,7 @@ operations, the C++ bridge for the rest).
 | Trimble Connect | 5 (`trimble.ts`) | Real documented REST API, lower confidence than ACC — exact endpoint paths/field names less certain. `trimble_push_model_version` is an honest non-implementation, not a guess. See `plugins/TrimbleConnect/README.md` |
 | Procore | 5 (`procore.ts`) | Real documented REST API. RFI/punch-item required fields vary by each company's configured templates — the bodies here are a minimal common shape. See `plugins/Procore/README.md` |
 | Speckle | 4 (`speckle.ts`) | Real documented GraphQL API, but **its schema field names are the least-confident part of this whole project** — more so than Trimble's REST paths. Only stream/commit metadata, no genuine object send/receive. See `plugins/Speckle/README.md` |
+| Primavera P6 | 5 (`primavera.ts`) | Not a bridge at all — P6 Professional has no automation API, live or otherwise. A pure file-format parser for XER exports (stable, documented, unchanged for over a decade), verified against a hand-built sample .xer (TASK/PROJWBS/TASKPRED tables parse correctly). `bimazim_sync_schedule_to_timeliner` pushes parsed activities into Navisworks TimeLiner via the existing, already-working `navis_timeliner_*` tools — no new Navisworks plugin code. P6 EPPM's REST API and writing a `.xer` back out are flagged as real follow-up, not silently skipped |
 | Cross-engine bridges | 2 (`bridges.ts`) | Orchestrates Revit + a structural engine in one call — see "Cross-engine bridge tools" above. Live call-tested (clean errors, correct dry-run previews) |
 | QTO | 1 (`qto.ts`) | Pure computation, no engine access — live call-tested with a worked example (correct totals, correct unmatched-item flagging) |
 | Diagnostics | 1 (`diagnose.ts`) | Wraps the same `health()` calls every other integration already has — live call-tested, returns correct per-engine hints |
@@ -227,6 +229,35 @@ class with its own env-var token, registered the same way:
   hashing/decomposition format, a meaningfully larger piece of work not attempted here. Speckle's
   GraphQL schema field names are the least-confident part of this whole project (more so than
   Trimble's REST paths), flagged `// VERIFY:` throughout `speckle-client.ts`.
+
+## Primavera P6 (`server/src/bridge/primavera-xer.ts`, `server/src/tools/primavera.ts`)
+
+Different shape from every other engine here, for a real reason: **P6 Professional has no
+automation API at all** — no COM object model (unlike CSI/Robot/ETAP), no local HTTP port
+(unlike ArchiCAD), no scripting console (unlike IES VE/Vectorworks). The only documented,
+stable integration surface is the **XER** file format P6 exports via File > Export > XER — a
+plain tab-delimited format (`%T`/`%F`/`%R` section markers) that's been unchanged across P6
+versions for well over a decade. So this is a parser, not a bridge: `primavera-xer.ts` reads the
+`PROJECT`/`PROJWBS`/`TASK`/`TASKPRED` tables out of a `.xer` the user already exported, with no
+live P6 process involved. Verified against a hand-built sample file (3 tables, a two-activity
+dependency chain) — dates, percent-complete, float hours, and the predecessor/successor
+relationship all parsed out correctly.
+
+Four read-only tools (`primavera_import_schedule`, `primavera_list_activities`,
+`primavera_get_activity`, `primavera_list_wbs`) plus one real cross-engine bridge:
+**`bimazim_sync_schedule_to_timeliner`** pushes selected P6 activities into Navisworks TimeLiner
+as 4D tasks — attached to a model selection/search set, dates and percent-complete carried
+across — by calling the TimeLiner tools that already existed (`navis_timeliner_add_task`/
+`navis_timeliner_update_task`). Matches by activity name against existing TimeLiner tasks so
+re-running the sync after a P6 update doesn't create duplicates. This is the literal answer to
+"link P6 with everything else BIM-AZIM controls": one direction (P6 → Navisworks), built on
+tools this project already had working, rather than a second parallel integration.
+
+**Known gaps, stated plainly:** one-directional only — nothing here writes a `.xer` back out for
+P6 to re-import, so changes made in Navisworks/Revit don't flow back to P6. **P6 EPPM** (the
+enterprise web edition) has a genuine REST API, unlike P6 Professional, but needs an enterprise
+license and a web server most users won't have — not implemented, flagged as real follow-up work
+rather than silently left out.
 
 ## Reliability tools: audit log, dry-run, `bimazim_diagnose` (`server/src/audit-log.ts`, `server/src/tools/diagnose.ts`)
 
@@ -376,7 +407,7 @@ every build this whole document already describes doing by hand) on every push/P
 - **`mock-bridge.cjs`** — a generic fake engine endpoint speaking either real wire protocol
   (length-prefixed TCP JSON-RPC, or plain HTTP `GET /health` + `POST /tools/:name`), returning
   canned responses from a JSON fixture file (`fixtures/revit.json`, `fixtures/tekla.json`) instead
-  of a real add-in/COM/script. Not a mock for all 22 engines — a reusable framework demonstrated on
+  of a real add-in/COM/script. Not a mock for all 23 engines — a reusable framework demonstrated on
   one TCP example (Revit) and one HTTP example (Tekla); extending it to another engine is "add a
   fixture file, start another instance."
 - **`integration-test.cjs`** — starts both mocks, starts the real MCP server pointed at them
