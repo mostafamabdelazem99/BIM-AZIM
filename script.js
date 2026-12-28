@@ -73,6 +73,7 @@
     trimble: "Trimble Connect",
     procore: "Procore",
     speckle: "Speckle",
+    primavera: "Primavera P6",
     bridges: "Cross-Engine Bridges",
     qto: "5D Quantity Takeoff",
     diagnose: "Diagnostics",
@@ -82,7 +83,7 @@
     "revit", "navisworks", "tekla", "autocad", "sketchup", "max", "unreal",
     "sap2000", "etabs", "safe", "robot",
     "etap", "epanet", "iesve", "archicad", "vectorworks", "agi32", "hammer",
-    "acc", "trimble", "procore", "speckle",
+    "acc", "trimble", "procore", "speckle", "primavera",
     "bridges", "qto", "diagnose", "office",
   ];
 
